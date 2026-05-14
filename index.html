@@ -1,0 +1,3576 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arhitectura Afacerii · Victor Morar</title>
+<meta name="description" content="Practicumul Arhitectura Afacerii — 6 etape, 8 săptămâni. Construiește o afacere care funcționează fără tine. Victor Morar.">
+
+<style>
+@font-face {
+  font-family: 'Aboreto';
+  src: url('/Aboreto-Regular.ttf') format('truetype');
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+</style>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Arimo:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+<style>
+/* ═══════════════════════════════════════════════
+   DESIGN TOKENS
+═══════════════════════════════════════════════ */
+:root {
+  --bg:          #231810;
+  --bg-mid:      #191009;
+  --bg-sur:      #2d1e12;
+  --cream:       #EDE8DF;
+  --cream-dim:   rgba(237,232,223,0.62);
+  --cream-muted: rgba(237,232,223,0.36);
+  --accent:      #C4F0E4;
+  --accent-rgb:  196,240,228;
+  --accent-glow: rgba(196,240,228,0.18);
+  --gold:        #C9A96E;
+  --gold-dim:    rgba(201,169,110,0.22);
+  --border:      rgba(196,240,228,0.10);
+  --border-hi:   rgba(196,240,228,0.24);
+  --muted:       #8a7a70;
+  --r: 1.5rem;
+  --rr: 2rem;
+}
+
+/* ── RESET ── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+/* ══════════════════════════════════════════════
+   LIVING BACKGROUND — ambient warm orbs
+══════════════════════════════════════════════ */
+body::before{
+  content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(ellipse 80vw 70vh at 75% 10%,  rgba(201,169,110,.065) 0%,transparent 65%),
+    radial-gradient(ellipse 60vw 80vh at 10% 85%,  rgba(196,240,228,.04)  0%,transparent 65%),
+    radial-gradient(ellipse 90vw 50vh at 50% 50%,  rgba(100,60,30,.12)    0%,transparent 70%);
+  animation:bg-breathe 18s ease-in-out infinite;
+  will-change:transform;
+}
+@keyframes bg-breathe{
+  0%,100%{transform:translate(0,0) scale(1)}
+  25%{transform:translate(-2vw,3vh) scale(1.01)}
+  50%{transform:translate(3vw,-2vh) scale(.99)}
+  75%{transform:translate(-1vw,-3vh) scale(1.015)}
+}
+
+/* ── SECTION BACKGROUNDS — smooth blend, always transparent at borders ──
+   Body background (#231810) shows through at every section edge.
+   No more sharp cuts — every transition is organic.
+───────────────────────────────────────────────────────────────────────── */
+#pentru-cine{overflow:hidden}
+
+/* Cada secțiune: transparent → culoare → transparent */
+#problema{
+  background:linear-gradient(180deg,
+    transparent 0%,rgba(12,6,1,.26) 38%,rgba(12,6,1,.28) 62%,transparent 100%);
+}
+#metoda{
+  background:linear-gradient(180deg,
+    transparent 0%,rgba(9,4,1,.38) 32%,rgba(9,4,1,.42) 68%,transparent 100%);
+}
+#rezultate{
+  background:linear-gradient(180deg,
+    transparent 0%,rgba(11,5,1,.32) 35%,rgba(11,5,1,.34) 65%,transparent 100%);
+}
+#calculator{
+  background:linear-gradient(180deg,
+    transparent 0%,rgba(7,3,0,.5) 22%,rgba(7,3,0,.54) 78%,transparent 100%);
+}
+#dashboard-preview{
+  background:linear-gradient(180deg,
+    transparent 0%,rgba(9,4,1,.26) 38%,rgba(9,4,1,.26) 62%,transparent 100%);
+}
+#cazuri{
+  background:linear-gradient(180deg,
+    transparent 0%,rgba(9,4,1,.22) 40%,rgba(9,4,1,.24) 60%,transparent 100%);
+}
+#pachete{
+  background:linear-gradient(180deg,
+    transparent 0%,rgba(7,3,0,.32) 28%,rgba(7,3,0,.35) 72%,transparent 100%);
+}
+/* line-reveal: secțiune intenționat întunecată — fade in & out */
+#line-reveal{
+  background:linear-gradient(180deg,
+    transparent 0%,#140d08 9%,#140d08 91%,transparent 100%);
+}
+
+
+body{
+  font-family:'Arimo',sans-serif;
+  background:var(--bg);
+  color:var(--cream);
+  overflow-x:hidden;
+  line-height:1.72;
+  font-size:1rem;
+}
+a{color:inherit;text-decoration:none}
+img{display:block;max-width:100%}
+::selection{background:var(--accent);color:var(--bg)}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:linear-gradient(to bottom,var(--accent),transparent);border-radius:3px}
+
+/* ══════════════════════════════════════════════
+   FIXED LAYERS
+══════════════════════════════════════════════ */
+
+/* Film grain */
+.grain{
+  position:fixed;inset:0;z-index:9998;pointer-events:none;
+  opacity:.028;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Scroll progress */
+#prog{
+  position:fixed;top:0;left:0;height:2px;width:0%;z-index:10000;
+  background:linear-gradient(90deg,var(--accent),var(--gold));
+  box-shadow:0 0 12px var(--accent-glow);
+  pointer-events:none;transition:width .08s linear;
+}
+
+/* ══════════════════════════════════════════════
+   LOADER
+══════════════════════════════════════════════ */
+#loader{
+  position:fixed;inset:0;z-index:99999;
+  background:#231810;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:2rem;
+}
+#loader.out{opacity:0;pointer-events:none;transition:opacity .8s ease}
+.ld-logo{height:36px;opacity:.9}
+.ld-logo img{height:100%;filter:brightness(0) invert(1)}
+.ld-counter{
+  font-family:'Aboreto',serif;
+  font-size:clamp(4rem,10vw,8rem);
+  color:var(--cream);
+  line-height:1;letter-spacing:-.02em;
+  opacity:.9;
+}
+.ld-label{
+  font-size:.58rem;letter-spacing:.45em;
+  text-transform:uppercase;color:var(--muted);
+}
+.ld-track{
+  width:180px;height:2px;
+  background:rgba(var(--accent-rgb),.1);
+  border-radius:2px;overflow:hidden;
+}
+.ld-fill{
+  height:100%;width:0%;
+  background:linear-gradient(90deg,var(--accent),var(--gold));
+  box-shadow:0 0 8px var(--accent-glow);
+}
+
+/* ══════════════════════════════════════════════
+   LIQUID GLASS (MicroVisuals pattern)
+══════════════════════════════════════════════ */
+.lgl{
+  background:rgba(255,255,255,.01);
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.10);
+  position:relative;overflow:hidden;
+}
+.lgl::before{
+  content:'';position:absolute;inset:0;border-radius:inherit;padding:1.4px;
+  background:linear-gradient(180deg,
+    rgba(255,255,255,.42) 0%,
+    rgba(255,255,255,.14) 22%,
+    rgba(255,255,255,0)   42%,
+    rgba(255,255,255,0)   58%,
+    rgba(255,255,255,.14) 78%,
+    rgba(255,255,255,.42) 100%
+  );
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+  pointer-events:none;
+}
+.lgl-strong{
+  background:rgba(255,255,255,.01);
+  backdrop-filter:blur(50px);-webkit-backdrop-filter:blur(50px);
+  box-shadow:4px 4px 4px rgba(20,14,10,.05),inset 0 1px 1px rgba(255,255,255,.15);
+  position:relative;overflow:hidden;
+}
+.lgl-strong::before{
+  content:'';position:absolute;inset:0;border-radius:inherit;padding:1.4px;
+  background:linear-gradient(180deg,
+    rgba(255,255,255,.5) 0%,
+    rgba(255,255,255,.18) 22%,
+    rgba(255,255,255,0)  42%,
+    rgba(255,255,255,0)  58%,
+    rgba(255,255,255,.18) 78%,
+    rgba(255,255,255,.5) 100%
+  );
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+  pointer-events:none;
+}
+
+/* ══════════════════════════════════════════════
+   NAVBAR — floating pill (MicroVisuals)
+══════════════════════════════════════════════ */
+#nav{
+  position:fixed;
+  top:18px;left:50%;transform:translateX(-50%);
+  z-index:1000;white-space:nowrap;
+  opacity:0;
+}
+.nav-pill{
+  display:inline-flex;align-items:center;
+  gap:0;
+  border-radius:9999px;
+  padding:.45rem .45rem .45rem 1.15rem;
+}
+.nav-logo img{
+  height:22px;filter:brightness(0) invert(1);opacity:.82;
+  margin-right:.6rem;
+}
+.nav-links{display:flex;align-items:center;gap:0}
+.nav-links a{
+  font-size:.77rem;font-family:'Arimo',sans-serif;font-weight:400;
+  color:rgba(255,255,255,.62);
+  padding:.32rem .85rem;border-radius:9999px;
+  transition:color .2s,background .2s;
+  letter-spacing:.01em;
+}
+.nav-links a:hover{color:#fff;background:rgba(255,255,255,.07)}
+.nav-pill-sep{width:1px;height:18px;background:rgba(255,255,255,.12);margin:0 .45rem}
+.nav-cta-pill{
+  display:inline-flex;align-items:center;
+  background:rgba(255,255,255,.9);color:#0a0806;
+  font-weight:600;font-size:.75rem;font-family:'Arimo',sans-serif;
+  padding:.48rem 1.25rem;border-radius:9999px;
+  letter-spacing:.02em;
+  transition:all .25s cubic-bezier(.2,.8,.2,1);
+}
+.nav-cta-pill:hover{background:#fff;transform:scale(1.04);box-shadow:0 0 18px rgba(255,255,255,.18)}
+@media(max-width:768px){
+  .nav-links,.nav-pill-sep{display:none}
+  .nav-pill{padding:.45rem .45rem .45rem .9rem}
+}
+
+/* ══════════════════════════════════════════════
+   HERO — FULLSCREEN CINEMATIC (MicroVisuals × Velorix)
+══════════════════════════════════════════════ */
+#hero{
+  height:100vh;height:100svh;
+  position:relative;overflow:hidden;
+  background:#000;
+  display:flex;align-items:center;justify-content:center;
+}
+
+/* Background photo with parallax room */
+.h-bg{
+  position:absolute;inset:0;
+  transform:scale(1.12);
+  will-change:transform;z-index:0;
+}
+.h-bg video,.h-bg img{
+  width:100%;height:100%;
+  object-fit:cover;object-position:center 28%;
+  display:block;
+  filter:brightness(.55) saturate(.75) sepia(.15);
+}
+
+/* Cinematic gradient overlay */
+.h-overlay{
+  position:absolute;inset:0;z-index:1;
+  background:
+    linear-gradient(to bottom,
+      rgba(18,9,4,.30) 0%,
+      rgba(18,9,4,.06) 30%,
+      rgba(35,24,16,.72) 72%,
+      rgba(35,24,16,.99) 100%
+    );
+}
+
+/* Centered title area */
+.hero-inner{
+  position:relative;z-index:3;
+  text-align:center;
+  pointer-events:none;user-select:none;
+  padding-bottom:8rem;
+}
+
+/* eyebrow cycling badge */
+/* ── HERO URGENCY BADGE ── */
+.h-badge{
+  display:inline-flex;align-items:center;gap:.55rem;
+  margin-bottom:1.4rem;
+  padding:.38rem 1.1rem;border-radius:9999px;
+  font-family:'Arimo',sans-serif;
+  font-size:.68rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;
+  color:rgba(255,255,255,.85);
+  opacity:0;
+}
+@keyframes pulse-dot{
+  0%,100%{box-shadow:0 0 0 0 rgba(255,95,95,.7)}
+  50%{box-shadow:0 0 0 5px rgba(255,95,95,0)}
+}
+.h-badge-dot{
+  width:6px;height:6px;border-radius:50%;
+  background:#ff5f5f;flex-shrink:0;
+  box-shadow:0 0 8px rgba(255,95,95,.7);
+  animation:pulse-dot 1.8s ease-in-out infinite;
+}
+
+/* ── CHAR-BY-CHAR REVEAL ── */
+.h-char{
+  display:inline-block;
+  opacity:0;transform:translateY(60%);
+  will-change:transform,opacity;
+}
+.h-char-space{display:inline-block;width:.28em}
+
+.h-eyebrow-row{
+  display:inline-flex;align-items:center;gap:.55rem;
+  margin-bottom:1.8rem;
+  opacity:0;transform:translateY(14px);
+}
+.h-eyebrow-brand{
+  font-size:.64rem;letter-spacing:.36em;text-transform:uppercase;
+  color:rgba(255,255,255,.52);font-family:'Arimo',sans-serif;
+}
+.h-eyebrow-sep{color:rgba(255,255,255,.22)}
+.h-eyebrow-live{
+  font-size:.64rem;letter-spacing:.36em;text-transform:uppercase;
+  color:rgba(196,240,228,.75);font-family:'Arimo',sans-serif;
+  min-width:140px;text-align:left;
+}
+@media(max-width:480px){.h-eyebrow-live{min-width:110px}}
+
+/* Giant Instrument Serif italic title */
+.h-title{
+  font-family:'Aboreto',serif;
+  font-style:normal;
+  font-size:clamp(44px,8.5vw,118px);
+  line-height:.91;
+  letter-spacing:-.025em;
+  color:#fff;
+  display:block;
+  margin:0;
+}
+/* Per-line clip reveal */
+.clip-line{display:block;overflow:hidden;padding-bottom:.05em;margin-bottom:-.05em}
+.clip-inner{display:block;will-change:transform}
+
+/* Bottom bar — 3 columns (MicroVisuals layout) */
+.h-bottom{
+  position:absolute;bottom:2.8rem;left:0;right:0;
+  padding:0 3rem;
+  display:flex;align-items:flex-end;justify-content:space-between;
+  z-index:3;
+  opacity:0;transform:translateY(20px);
+}
+.h-bottom-side{
+  max-width:210px;
+  font-family:'Arimo',sans-serif;
+  font-size:.76rem;font-weight:300;
+  line-height:1.62;
+  color:rgba(255,255,255,.48);
+}
+.h-bottom-side strong{
+  display:block;margin-bottom:.18rem;
+  font-weight:500;font-size:.8rem;
+  color:rgba(255,255,255,.78);letter-spacing:.01em;
+}
+.h-bottom-right{text-align:right}
+
+/* Center CTAs */
+.h-bottom-ctas{
+  position:absolute;left:50%;bottom:0;
+  transform:translateX(-50%);
+  display:flex;align-items:center;gap:.7rem;
+}
+.btn-hero-p{
+  display:inline-flex;align-items:center;gap:.55rem;
+  background:#fff;color:#080604;
+  padding:.74rem 1.9rem;border-radius:9999px;
+  font-family:'Arimo',sans-serif;
+  font-weight:600;font-size:.86rem;
+  letter-spacing:.01em;
+  transition:all .25s cubic-bezier(.2,.8,.2,1);
+  box-shadow:0 0 0 rgba(255,255,255,0);
+  pointer-events:auto;
+}
+.btn-hero-p:hover{
+  box-shadow:0 0 28px 4px rgba(255,255,255,.22);
+  transform:scale(1.04);
+}
+.btn-hero-p svg{transition:transform .22s;flex-shrink:0}
+.btn-hero-p:hover svg{transform:translateX(4px)}
+
+.btn-hero-s{
+  display:inline-flex;align-items:center;
+  padding:.74rem 1.9rem;border-radius:9999px;
+  font-family:'Arimo',sans-serif;
+  font-size:.86rem;font-weight:400;
+  color:rgba(255,255,255,.82);
+  transition:all .25s cubic-bezier(.2,.8,.2,1);
+  pointer-events:auto;
+}
+.btn-hero-s:hover{
+  color:#fff;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.22),0 0 22px 2px rgba(255,255,255,.06);
+}
+
+/* Stats pill removed from hero bottom — using h-bottom instead */
+.h-stats{display:none}
+
+/* Scroll cue */
+.scroll-cue{
+  position:absolute;bottom:.8rem;left:50%;
+  transform:translateX(-50%);
+  display:none; /* hidden, h-bottom takes over */
+}
+
+@media(max-width:768px){
+  .h-bottom{
+    flex-direction:column;align-items:center;
+    gap:1.5rem;padding:0 1.5rem;bottom:2.2rem;
+  }
+  .h-bottom-side{display:none}
+  .h-bottom-ctas{position:static;transform:none;flex-direction:column;width:100%}
+  .btn-hero-p,.btn-hero-s{width:100%;justify-content:center}
+  .hero-inner{padding-bottom:14rem}
+}
+
+/* ══════════════════════════════════════════════
+   SECTION COMMONS
+══════════════════════════════════════════════ */
+section{position:relative}
+.wrap{max-width:1200px;margin:0 auto;padding:9rem 2rem 8rem}
+.wrap-sm{max-width:860px;margin:0 auto;padding:9rem 2rem 8rem}
+
+.s-eye{font-size:.58rem;letter-spacing:.42em;text-transform:uppercase;color:var(--accent);text-align:center;margin-bottom:1.25rem}
+.s-title{
+  font-family:'Aboreto',serif;
+  font-size:clamp(2.2rem,5.5vw,3.8rem);
+  color:#fff;text-align:center;
+  line-height:1.02;letter-spacing:-.04em;margin-bottom:1.4rem;
+  text-wrap:balance;
+}
+.s-lead{
+  font-size:1.02rem;color:rgba(237,232,223,.6);
+  text-align:center;max-width:580px;
+  margin:0 auto 3rem;line-height:1.85;
+  text-wrap:pretty;
+}
+.divider{width:44px;height:1px;background:linear-gradient(to right,var(--accent),transparent);margin:0 auto 2.5rem}
+.divider-left{width:44px;height:1px;background:linear-gradient(to right,var(--accent),transparent);margin-bottom:2rem}
+
+/* ══════════════════════════════════════════════
+   GLASS
+══════════════════════════════════════════════ */
+.gl{
+  background:rgba(var(--accent-rgb),.025);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  position:relative;overflow:hidden;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+  transition:border-color .4s,transform .4s cubic-bezier(.2,.8,.2,1),box-shadow .4s;
+}
+/* Gradient border via ::before */
+.gl::before{
+  content:'';position:absolute;inset:0;border-radius:inherit;
+  padding:1px;
+  background:linear-gradient(
+    160deg,
+    rgba(255,255,255,.18) 0%,
+    rgba(255,255,255,.06) 30%,
+    rgba(255,255,255,0) 60%,
+    rgba(196,240,228,.12) 100%
+  );
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+  pointer-events:none;
+}
+/* Mouse-tracking radial */
+.gl::after{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(circle 280px at var(--mx,50%) var(--my,50%),rgba(var(--accent-rgb),.08),transparent 72%);
+  opacity:0;transition:opacity .4s;pointer-events:none;z-index:0;border-radius:inherit;
+}
+.gl:hover::after{opacity:1}
+.gl>*{position:relative;z-index:1}
+.gl:hover{border-color:var(--border-hi);box-shadow:0 30px 70px rgba(20,14,10,.55)}
+
+/* ══════════════════════════════════════════════
+   CINEMATIC QUOTE
+══════════════════════════════════════════════ */
+.cq{
+  min-height:62vh;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  padding:7rem 2rem;text-align:center;
+  position:relative;
+}
+.cq::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 70% 50% at 50% 50%,rgba(var(--accent-rgb),.04),transparent 70%);
+  pointer-events:none;
+}
+.cq-text{
+  font-family:'Aboreto',serif;
+  font-size:clamp(1.8rem,4.8vw,4.2rem);
+  color:#fff;line-height:1.12;
+  max-width:880px;margin:0 auto;
+  text-wrap:balance;
+}
+.cq-text em{color:var(--accent);font-style:normal}
+
+/* ══════════════════════════════════════════════
+   PROBLEMA — numbered list, no boxes
+══════════════════════════════════════════════ */
+.pain-list{display:flex;flex-direction:column}
+.pain-item{
+  display:grid;grid-template-columns:4.5rem 1fr;
+  gap:2.5rem;padding:2.4rem 0;
+  border-bottom:1px solid rgba(var(--accent-rgb),.07);
+  align-items:start;
+}
+.pain-item:first-child{border-top:1px solid rgba(var(--accent-rgb),.07)}
+.pain-n{
+  font-family:'Aboreto',serif;font-size:2.6rem;
+  color:transparent;-webkit-text-stroke:1px rgba(196,240,228,.18);
+  line-height:1;padding-top:.15rem;
+}
+.pain-q{
+  font-size:1.15rem;color:#fff;font-style:italic;
+  font-weight:500;margin-bottom:.55rem;font-family:'Arimo',sans-serif;
+  line-height:1.35;text-wrap:balance;
+}
+.pain-d{font-size:.875rem;color:var(--muted);line-height:1.76;text-wrap:pretty}
+.pain-footer{
+  margin-top:3.5rem;
+  text-align:center;
+}
+.pain-footer p{
+  font-family:'Aboreto',serif;
+  font-size:clamp(1.2rem,2.5vw,1.75rem);
+  color:rgba(237,232,223,.65);line-height:1.3;
+  letter-spacing:-.01em;text-wrap:balance;
+}
+.pain-footer strong{color:var(--accent);font-family:'Aboreto',serif}
+@media(max-width:768px){
+  .pain-item{grid-template-columns:2.8rem 1fr;gap:1.2rem;padding:1.8rem 0}
+  .pain-n{font-size:1.8rem}
+}
+
+/* ══════════════════════════════════════════════
+   REZULTATE — editorial divided list, no boxes
+══════════════════════════════════════════════ */
+.rez-list{display:flex;flex-direction:column;margin-top:1rem}
+.rez-row{
+  display:grid;
+  grid-template-columns:2.4rem 1fr 1.6fr 3rem;
+  gap:1.5rem 2.5rem;
+  padding:2.2rem 0;
+  border-bottom:1px solid rgba(var(--accent-rgb),.07);
+  align-items:center;
+  transition:background .22s;
+}
+.rez-row:first-child{border-top:1px solid rgba(var(--accent-rgb),.07)}
+.rez-row:hover{background:rgba(var(--accent-rgb),.018)}
+.rez-row-ic{color:var(--accent);flex-shrink:0;opacity:.85}
+.rez-row-t{font-size:.98rem;font-weight:600;color:var(--cream);line-height:1.3;text-wrap:balance}
+.rez-row-d{font-size:.865rem;color:var(--muted);line-height:1.65;text-wrap:pretty}
+.rez-row-n{
+  font-family:'Aboreto',serif;font-size:1.8rem;
+  color:transparent;-webkit-text-stroke:1px rgba(196,240,228,.1);
+  text-align:right;line-height:1;
+}
+@media(max-width:900px){
+  .rez-row{grid-template-columns:2rem 1fr;gap:1rem 1.5rem}
+  .rez-row-d{grid-column:2}
+  .rez-row-n{display:none}
+}
+@media(max-width:480px){
+  .rez-row{padding:1.6rem 0}
+}
+
+/* ══════════════════════════════════════════════
+   MENTOR
+══════════════════════════════════════════════ */
+#mentor{padding:0}
+.mentor-outer{max-width:1400px;margin:0 auto;overflow:hidden}
+.mentor-g{
+  display:grid;grid-template-columns:46% 54%;
+  min-height:86vh;align-items:stretch;
+}
+@media(max-width:900px){.mentor-g{grid-template-columns:1fr;min-height:auto}}
+.mentor-img-col{
+  position:relative;overflow:hidden;background:var(--bg);
+}
+.mentor-img-col img{
+  width:100%;height:100%;
+  object-fit:cover;object-position:55% top;display:block;
+  filter:brightness(.88) contrast(1.06) saturate(.92);
+  transition:transform 9s ease;
+}
+.mentor-img-col:hover img{transform:scale(1.04)}
+/* Fade right edge into content area */
+.mentor-img-col::after{
+  content:'';position:absolute;inset:0;
+  background:
+    linear-gradient(to right,transparent 45%,#231810 100%),
+    linear-gradient(to top,#231810 0%,transparent 15%);
+}
+@media(max-width:900px){
+  .mentor-img-col{height:80vw;min-height:300px}
+  .mentor-img-col::after{background:linear-gradient(to top,var(--bg) 0%,transparent 40%)}
+}
+.mentor-body{
+  display:flex;flex-direction:column;justify-content:center;
+  padding:5rem 5rem 5rem 2rem;
+}
+@media(max-width:1100px){.mentor-body{padding:4rem 3rem 4rem 1.5rem}}
+@media(max-width:900px){.mentor-body{padding:2.5rem 2rem 4rem}}
+.mentor-eye{
+  font-size:.56rem;letter-spacing:.44em;text-transform:uppercase;
+  color:var(--accent);margin-bottom:.9rem;
+}
+.mentor-name{
+  font-family:'Aboreto',serif;
+  font-size:clamp(3rem,5.5vw,5rem);
+  color:#fff;line-height:.9;margin-bottom:.4rem;
+  letter-spacing:-.01em;
+}
+.mentor-rule{
+  width:44px;height:1px;
+  background:linear-gradient(to right,var(--accent),transparent);
+  margin:1.8rem 0 2rem;
+}
+.mentor-bio{
+  font-size:clamp(.95rem,1.3vw,1.04rem);
+  color:var(--cream-dim);line-height:1.85;
+  max-width:480px;margin-bottom:2.8rem;
+}
+.mentor-bio strong{color:var(--cream)}
+.mentor-stats{display:flex;gap:2rem;flex-wrap:wrap}
+.ms{border-left:2px solid var(--accent);padding-left:1.2rem}
+.ms-n{font-family:'Aboreto',serif;font-size:2.4rem;color:var(--accent);line-height:1;display:block}
+
+/* ── SCROLL WORD REVEAL ── */
+.sw{opacity:.15;transition:opacity .1s}
+.mentor-bio .sw{display:inline}
+
+.ms-l{font-size:.66rem;color:var(--muted);line-height:1.5;margin-top:.2rem}
+
+/* ══════════════════════════════════════════════
+   METODA
+══════════════════════════════════════════════ */
+.metoda-inner{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:5rem;align-items:center;
+}
+@media(max-width:768px){.metoda-inner{grid-template-columns:1fr}}
+.metoda-text .s-title,.metoda-text .s-lead{text-align:left;margin-left:0}
+.metoda-text .s-eye,.metoda-text .divider-left{text-align:left}
+.stat-row{display:flex;gap:2.5rem;margin-top:2.5rem;flex-wrap:wrap}
+.stat-i{border-left:2px solid var(--accent);padding-left:1rem}
+.stat-n{font-family:'Aboreto',serif;font-size:2.2rem;color:var(--accent);display:block;line-height:1}
+.stat-l{font-size:.7rem;color:var(--muted);margin-top:.2rem}
+.metoda-vis{
+  position:relative;height:480px;
+  border-radius:var(--rr);overflow:hidden;
+  box-shadow:0 40px 80px rgba(20,14,10,.65);
+}
+.metoda-vis img{
+  width:100%;height:100%;object-fit:cover;
+  filter:brightness(.8) saturate(.9);
+  transition:transform 8s ease;
+}
+.metoda-vis:hover img{transform:scale(1.05)}
+.metoda-vis::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(to top,rgba(35,24,16,.72) 0%,transparent 55%);
+}
+.metoda-badge{
+  position:absolute;bottom:1.5rem;left:1.5rem;z-index:2;
+  background:var(--accent);color:var(--bg);
+  font-weight:700;font-size:.68rem;letter-spacing:.1em;
+  text-transform:uppercase;padding:.48rem 1.2rem;border-radius:100px;
+}
+
+/* ══════════════════════════════════════════════
+   PROGRAMA — FULL-SCREEN CINEMATIC
+══════════════════════════════════════════════ */
+#prog-scroll{position:relative}
+#prog-sticky{height:100vh;width:100%;overflow:hidden}
+
+.prog-bg{
+  position:absolute;inset:0;
+  background-size:cover;background-position:center;
+  opacity:0;transform:scale(1.07);
+  transition:opacity .75s ease,transform 1.1s ease;
+  will-change:transform,opacity;
+}
+.prog-bg.on{opacity:1;transform:scale(1)}
+
+.prog-halftone{
+  position:absolute;inset:0;z-index:1;pointer-events:none;
+  background-image:radial-gradient(circle,rgba(20,14,10,.55) 1px,transparent 1px);
+  background-size:4px 4px;opacity:.18;mix-blend-mode:multiply;
+}
+.prog-overlay{
+  position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:
+    linear-gradient(to top,rgba(35,24,16,.95) 0%,rgba(35,24,16,.52) 48%,rgba(35,24,16,.18) 100%),
+    linear-gradient(to right,rgba(35,24,16,.45) 0%,transparent 58%);
+}
+
+.prog-hud{
+  position:absolute;top:2rem;right:2rem;z-index:4;
+  display:flex;flex-direction:column;align-items:flex-end;gap:.6rem;
+}
+.prog-ctr-badge{
+  font-family:'Aboreto',serif;font-size:.75rem;color:var(--accent);
+  background:rgba(35,24,16,.72);backdrop-filter:blur(14px);
+  border:1px solid var(--border);border-radius:.75rem;
+  padding:.44rem .9rem;letter-spacing:.06em;
+}
+.prog-track{
+  width:140px;height:2px;
+  background:rgba(var(--accent-rgb),.15);
+  border-radius:2px;overflow:hidden;
+}
+.prog-fill{
+  height:100%;width:16.66%;
+  background:linear-gradient(90deg,var(--accent),var(--gold));
+  box-shadow:0 0 10px rgba(var(--accent-rgb),.5);
+  transition:width .55s cubic-bezier(.2,.8,.2,1);
+}
+
+.prog-panel{
+  position:absolute;inset:0;z-index:3;
+  display:flex;align-items:flex-end;
+  padding:clamp(2rem,5vw,4.5rem) clamp(2rem,6vw,5.5rem);
+  opacity:0;transform:translateY(32px);
+  transition:opacity .6s ease,transform .65s ease;
+  pointer-events:none;
+}
+.prog-panel.on{opacity:1;transform:translateY(0);pointer-events:auto}
+.prog-panel .prog-etapa,
+.prog-panel .prog-title,
+.prog-panel .prog-desc,
+.prog-panel .prog-tags{transform:translateY(12px);transition:transform .55s ease}
+.prog-panel.on .prog-etapa{transform:translateY(0);transition-delay:.07s}
+.prog-panel.on .prog-title{transform:translateY(0);transition-delay:.16s}
+.prog-panel.on .prog-desc{transform:translateY(0);transition-delay:.26s}
+.prog-panel.on .prog-tags{transform:translateY(0);transition-delay:.36s}
+.prog-panel-in{max-width:640px}
+.prog-etapa{
+  font-size:.56rem;letter-spacing:.44em;text-transform:uppercase;
+  color:var(--accent);margin-bottom:.7rem;display:block;
+}
+.prog-step-wm{
+  position:absolute;top:50%;right:2rem;
+  transform:translateY(-50%);z-index:2;
+  font-family:'Aboreto',serif;
+  font-size:28vw;color:transparent;
+  -webkit-text-stroke:1px rgba(196,240,228,.055);
+  line-height:1;pointer-events:none;user-select:none;
+  letter-spacing:-.04em;
+}
+.prog-title{
+  font-family:'Aboreto',serif;
+  font-size:clamp(2.4rem,6.5vw,5rem);
+  color:#fff;line-height:.96;margin-bottom:1rem;
+  text-wrap:balance;
+}
+.prog-desc{
+  font-size:clamp(.88rem,1.4vw,1rem);
+  color:rgba(237,232,223,.8);line-height:1.76;
+  max-width:540px;margin-bottom:1.5rem;
+  text-wrap:pretty;
+}
+.prog-tags{display:flex;gap:.6rem;flex-wrap:wrap}
+.prog-tag{
+  display:inline-flex;align-items:center;gap:.35rem;
+  font-size:.67rem;color:var(--accent);
+  background:rgba(var(--accent-rgb),.1);
+  border:1px solid rgba(var(--accent-rgb),.22);
+  padding:.28rem .76rem;border-radius:100px;
+  backdrop-filter:blur(8px);
+}
+
+.prog-dots{
+  position:absolute;bottom:2.2rem;left:50%;
+  transform:translateX(-50%);z-index:4;
+  display:flex;gap:.55rem;align-items:center;
+}
+.prog-dot{
+  width:6px;height:6px;border-radius:3px;
+  background:rgba(var(--accent-rgb),.3);
+  transition:all .45s cubic-bezier(.2,.8,.2,1);
+  cursor:pointer;
+}
+.prog-dot.on{
+  background:var(--accent);width:26px;
+  box-shadow:0 0 10px rgba(var(--accent-rgb),.5);
+}
+
+
+@media(max-width:768px){
+  .prog-hud{top:1rem;right:1rem}
+  .prog-dots{bottom:1.2rem}
+  .prog-panel{padding:1.5rem 1.5rem 4.5rem}
+}
+
+/* ══════════════════════════════════════════════
+   MARQUEE STRIP
+══════════════════════════════════════════════ */
+.mq-strip{
+  overflow:hidden;padding:.85rem 0;
+  border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+  background:rgba(var(--accent-rgb),.02);
+}
+.mq-track{
+  display:flex;gap:3.5rem;width:max-content;
+  animation:mq-scroll 28s linear infinite;
+  white-space:nowrap;
+}
+.mq-track span{
+  font-size:.56rem;letter-spacing:.36em;
+  text-transform:uppercase;color:var(--muted);
+}
+.mq-sep{color:var(--accent) !important;opacity:.55}
+@keyframes mq-scroll{
+  from{transform:translateX(0)}
+  to  {transform:translateX(-50%)}
+}
+
+/* ══════════════════════════════════════════════
+   GRADIENT TEXT
+══════════════════════════════════════════════ */
+.grad-num{
+  background:linear-gradient(135deg,var(--accent) 0%,var(--gold) 100%);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;
+  display:inline-block;
+}
+
+
+/* ══════════════════════════════════════════════
+   ENHANCED BUTTON HOVER
+══════════════════════════════════════════════ */
+.btn-p{overflow:hidden;position:relative}
+.btn-p::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,.15),transparent);
+  opacity:0;transition:opacity .3s;
+}
+.btn-p:hover::after{opacity:1}
+
+/* ══════════════════════════════════════════════
+   REZULTATE
+══════════════════════════════════════════════ */
+/* rezultate: editorial list — see .rez-list / .rez-row below */
+
+/* ══════════════════════════════════════════════
+   CALCULATOR
+══════════════════════════════════════════════ */
+.calc-g{display:grid;grid-template-columns:1fr 1fr;gap:2rem;align-items:start}
+@media(max-width:768px){.calc-g{grid-template-columns:1fr}}
+.calc-in{display:flex;flex-direction:column;gap:2.5rem;padding:2.5rem 3rem}
+@media(max-width:600px){.calc-in{padding:2rem 1.5rem}}
+.in-g{display:flex;flex-direction:column;gap:.85rem}
+.in-row{display:flex;justify-content:space-between;align-items:center}
+.in-lab{font-size:.68rem;text-transform:uppercase;letter-spacing:.16em;color:var(--muted)}
+.in-val{font-weight:700;font-size:1rem;color:var(--accent)}
+input[type=range]{-webkit-appearance:none;width:100%;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:rgba(var(--accent-rgb),.12);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+  background:var(--accent);margin-top:-7.5px;cursor:pointer;
+  border:2px solid var(--bg);box-shadow:0 0 12px rgba(var(--accent-rgb),.4);
+}
+.calc-res{display:flex;flex-direction:column;gap:1.2rem}
+.res-card{padding:2rem 2.5rem}
+.res-card:hover{transform:translateY(-4px)}
+.res-card.hi{border-color:rgba(var(--accent-rgb),.35);background:rgba(var(--accent-rgb),.05)}
+.res-lab{font-size:.58rem;text-transform:uppercase;letter-spacing:.22em;color:var(--muted);margin-bottom:.7rem}
+.res-val{font-family:'Aboreto',serif;font-size:2.7rem;color:var(--accent);line-height:1;margin-bottom:.45rem}
+.res-d{font-size:.79rem;color:var(--muted);line-height:1.65}
+.hi .res-val{color:#fff;text-shadow:0 0 30px rgba(var(--accent-rgb),.3)}
+
+
+/* ══════════════════════════════════════════════
+   CAZURI — horizontal scroll, editorial style
+══════════════════════════════════════════════ */
+#cazuri-outer{position:relative}
+#cazuri-pin{
+  height:100vh;overflow:hidden;
+  display:flex;flex-direction:column;
+  justify-content:center;
+}
+@media(max-width:767px){
+  #cazuri-pin{height:auto;overflow:visible}
+  #cazuri-outer{height:auto !important}
+  .caz-h-outer{overflow:visible;padding:0 1.2rem}
+  .caz-h-track{flex-direction:column;width:100%;gap:0}
+  .caz-card-h{width:100% !important}
+}
+.caz-h-outer{overflow:hidden;padding:0 2rem;margin-top:2rem}
+.caz-h-track{display:flex;gap:0;width:max-content;padding-bottom:.5rem}
+.caz-card-h{
+  width:clamp(320px,40vw,520px);flex-shrink:0;
+  padding:2.8rem 3rem 2.8rem 0;
+  border-right:1px solid rgba(var(--accent-rgb),.1);
+  margin-right:3rem;
+  position:relative;
+}
+.caz-card-h::before{
+  content:'';position:absolute;left:0;top:0;
+  width:2px;height:0;
+  background:linear-gradient(to bottom,var(--accent),var(--gold));
+  transition:height .45s ease;
+}
+.caz-card-h:hover::before{height:100%}
+@media(max-width:767px){
+  .caz-card-h{border-right:none;border-bottom:1px solid rgba(var(--accent-rgb),.1);
+  padding:2rem 0;margin-right:0}
+  .caz-card-h::before{width:100%;height:2px;top:auto;bottom:0;left:0}
+  .caz-card-h:hover::before{height:2px}
+}
+
+/* ══════════════════════════════════════════════
+   CAZURI REALE
+══════════════════════════════════════════════ */
+.caz-g{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+  gap:1.2rem;
+}
+.caz-card{padding:2.4rem 2rem;cursor:default}
+.caz-card:hover{transform:translateY(-6px)}
+.caz-ind{font-size:.56rem;letter-spacing:.35em;text-transform:uppercase;color:var(--accent);margin-bottom:1.2rem}
+.caz-res{
+  font-family:'Aboreto',serif;font-size:1.4rem;
+  color:#fff;line-height:1.18;margin-bottom:1rem;
+}
+.caz-res em{color:var(--accent);font-style:normal}
+.caz-st{font-size:.875rem;color:var(--muted);line-height:1.78;margin-bottom:1.2rem}
+.caz-rule{height:1px;background:linear-gradient(to right,var(--accent),transparent);opacity:.28;margin-bottom:1.2rem}
+.caz-q{font-size:.875rem;color:rgba(237,232,223,.56);font-style:italic;line-height:1.65;font-family:'Arimo',sans-serif}
+.caz-who{font-size:.66rem;color:var(--muted);margin-top:.7rem;letter-spacing:.05em}
+.caz-progress-indicator{
+  align-self:flex-end;display:flex;align-items:center;
+  margin-left:3rem;flex-shrink:0;width:2px;height:100%;
+  background:rgba(196,240,228,.1);border-radius:2px;overflow:hidden;
+}
+.caz-pi-fill{width:100%;height:0%;background:var(--accent);transition:height .15s ease}
+
+/* ══════════════════════════════════════════════
+   PENTRU CINE
+══════════════════════════════════════════════ */
+#pentru-cine{overflow:hidden;background:var(--bg)}
+
+.cine-banner{
+  max-width:1300px;margin:1.5rem auto 0;
+  padding:2.2rem 2rem;
+}
+.cine-banner-inner{
+  padding:2.2rem;text-align:center;
+  border:1px solid rgba(var(--accent-rgb),.18);
+  border-radius:var(--r);background:rgba(var(--accent-rgb),.03);
+}
+.cine-banner-inner p{font-size:1.04rem;color:var(--cream);line-height:1.78}
+.cine-banner-inner strong{color:#fff}
+
+/* ══════════════════════════════════════════════
+   PACHETE
+══════════════════════════════════════════════ */
+/* ── PRICING CARDS ── */
+.pkg-cards{
+  display:grid;grid-template-columns:1fr 1fr 1fr;
+  gap:1.4rem;align-items:start;
+}
+@media(max-width:900px){.pkg-cards{grid-template-columns:1fr;gap:1rem}}
+.pkg-card{
+  border-radius:var(--rr);overflow:hidden;
+  background:rgba(var(--accent-rgb),.03);
+  border:1px solid var(--border);
+  display:flex;flex-direction:column;
+  transition:box-shadow .35s,transform .35s;
+}
+.pkg-card:hover{box-shadow:0 24px 60px rgba(20,14,10,.45);transform:translateY(-4px)}
+
+/* FEATURED — accent bg, dark text */
+.pkg-card.feat{
+  background:var(--accent);
+  border-color:transparent;
+  box-shadow:0 32px 80px rgba(var(--accent-rgb),.28),0 0 0 1.5px rgba(var(--accent-rgb),.4);
+  transform:translateY(-10px);
+}
+.pkg-card.feat:hover{transform:translateY(-14px);box-shadow:0 40px 90px rgba(var(--accent-rgb),.35)}
+.pkg-card.feat .pkg-hd{border-bottom-color:rgba(35,24,16,.14)}
+.pkg-card.feat .pkg-badge{background:var(--bg);color:var(--accent)}
+.pkg-card.feat .pkg-name{color:var(--bg)}
+.pkg-card.feat .pkg-price{color:var(--bg)}
+.pkg-card.feat .pkg-old{color:rgba(35,24,16,.44)}
+.pkg-card.feat .pkg-lim{color:rgba(35,24,16,.62)}
+.pkg-card.feat .ft-row{border-bottom-color:rgba(35,24,16,.09)}
+.pkg-card.feat .ft-row.has{color:rgba(35,24,16,.92)}
+.pkg-card.feat .ft-row.no{color:rgba(35,24,16,.32)}
+.pkg-card.feat .ft-ic{color:rgba(35,24,16,.7)}
+.pkg-card.feat .pkg-fo{border-top-color:rgba(35,24,16,.14)}
+.pkg-card.feat .pkg-btn-f{background:var(--bg);color:var(--accent);box-shadow:none}
+.pkg-card.feat .pkg-btn-f:hover{background:rgba(35,24,16,.86);transform:translateY(-2px)}
+
+.pkg-hd{padding:2rem 1.75rem 1.5rem;border-bottom:1px solid var(--border)}
+.pkg-badge{
+  display:inline-block;
+  background:var(--accent);color:var(--bg);
+  font-size:.54rem;font-weight:700;letter-spacing:.12em;
+  text-transform:uppercase;padding:.24rem .8rem;
+  border-radius:100px;margin-bottom:.75rem;
+}
+.pkg-name{font-family:'Aboreto',serif;font-size:1.45rem;color:var(--accent);margin-bottom:.5rem}
+.pkg-price{font-size:2.2rem;font-weight:700;color:#fff}
+.pkg-old{font-size:.8rem;font-weight:400;color:var(--muted);text-decoration:line-through;margin-left:.4rem}
+.pkg-lim{font-size:.6rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-top:.35rem}
+.pkg-ft{flex:1;padding:1.25rem 1.75rem}
+.ft-row{
+  display:flex;align-items:flex-start;gap:.6rem;
+  padding:.54rem 0;
+  border-bottom:1px solid rgba(var(--accent-rgb),.06);
+  font-size:.855rem;line-height:1.42;
+}
+.ft-row:last-child{border-bottom:none}
+.ft-row.has{color:rgba(237,232,223,.9)}
+.ft-row.no{color:rgba(237,232,223,.28)}
+.ft-ic{font-size:.88rem;flex-shrink:0;width:1.2rem;text-align:center}
+.pkg-fo{padding:1.5rem 1.75rem;border-top:1px solid var(--border)}
+.pkg-btn{
+  display:block;width:100%;text-align:center;
+  padding:.88rem;border-radius:100px;
+  font-weight:700;font-size:.86rem;letter-spacing:.05em;
+  transition:all .35s;cursor:pointer;border:none;
+  font-family:'Arimo',sans-serif;
+}
+.pkg-btn-o{border:2px solid var(--accent) !important;background:transparent;color:var(--accent)}
+.pkg-btn-o:hover{background:var(--accent);color:var(--bg);transform:translateY(-2px)}
+.pkg-btn-f{
+  background:var(--accent);color:var(--bg);
+  box-shadow:0 8px 24px rgba(var(--accent-rgb),.18);
+}
+.pkg-btn-f:hover{background:#fff;transform:translateY(-2px);box-shadow:0 14px 36px rgba(var(--accent-rgb),.28)}
+
+
+/* ══════════════════════════════════════════════
+   CTA FINAL (pre-footer)
+══════════════════════════════════════════════ */
+#cta-final{
+  min-height:60vh;
+  display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:8rem 2rem;
+  position:relative;overflow:hidden;
+}
+#cta-final::before{
+  content:'';position:absolute;inset:0;
+  background-image:url('/mentor.png');
+  background-size:cover;background-position:center 30%;
+  filter:brightness(.15) saturate(.4);
+}
+#cta-final::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(to bottom,var(--bg) 0%,transparent 20%,transparent 80%,var(--bg) 100%);
+}
+.cta-final-inner{position:relative;z-index:2;max-width:720px}
+.cta-final-inner .s-title{font-size:clamp(2.4rem,6vw,4.5rem);margin-bottom:1.5rem}
+.cta-final-inner .s-lead{margin-bottom:3rem}
+
+/* ══════════════════════════════════════════════
+   FOOTER
+══════════════════════════════════════════════ */
+footer{
+  background:var(--bg);padding:4rem 2rem;
+  text-align:center;border-top:1px solid var(--border);
+}
+.ft-logo{height:26px;margin:0 auto 1.2rem;filter:brightness(0) invert(1);opacity:.6}
+.ft-copy{font-size:.76rem;color:var(--muted)}
+
+
+/* ── SOLD OUT CARD ── */
+.pkg-card.soldout{
+  opacity:.58;pointer-events:none;position:relative;
+}
+.pkg-card.soldout::after{
+  content:'SOLD OUT';
+  position:absolute;top:1.2rem;right:1.2rem;
+  font-family:'Arimo',sans-serif;
+  font-size:.58rem;font-weight:700;letter-spacing:.18em;
+  color:#fff;background:rgba(255,80,80,.22);
+  border:1px solid rgba(255,80,80,.4);
+  padding:.28rem .75rem;border-radius:9999px;
+}
+
+/* ── PULSE BADGE on featured ── */
+@keyframes pulse-badge{
+  0%,100%{box-shadow:0 0 0 0 rgba(196,240,228,.5)}
+  50%{box-shadow:0 0 0 6px rgba(196,240,228,0)}
+}
+.pkg-badge-pulse{
+  display:inline-block;
+  background:var(--accent);color:var(--bg);
+  font-size:.54rem;font-weight:700;letter-spacing:.12em;
+  text-transform:uppercase;padding:.24rem .8rem;
+  border-radius:9999px;margin-bottom:.75rem;
+  animation:pulse-badge 2s ease-in-out infinite;
+}
+
+/* ── Tier icon colors ── */
+.pkg-card:nth-child(1) .ft-ic{color:rgba(196,240,228,.55)}
+.pkg-card.feat .ft-ic{color:rgba(35,24,16,.7)}
+.pkg-card:nth-child(3) .ft-ic{color:var(--gold)}
+
+/* ── PRE-FOOTER MARQUEE ── */
+.ft-marquee-wrap{
+  overflow:hidden;padding:1.1rem 0;
+  border-top:1px solid rgba(196,240,228,.08);
+  border-bottom:1px solid rgba(196,240,228,.08);
+  background:rgba(196,240,228,.025);
+}
+.ft-marquee-track{
+  display:flex;gap:3rem;white-space:nowrap;
+  width:max-content;
+  animation:mq-scroll 30s linear infinite;
+}
+.ft-marquee-track span{
+  font-family:'Aboreto',serif;
+  font-size:.7rem;letter-spacing:.3em;text-transform:uppercase;
+  color:rgba(237,232,223,.45);
+}
+.fm-sep{color:var(--accent) !important;opacity:.5}
+
+/* sticky bonus bar removed */
+
+/* ══════════════════════════════════════════════
+   INITIAL STATES for GSAP
+══════════════════════════════════════════════ */
+/* Clip reveal */
+.clip-img{clip-path:inset(100% 0 0 0);opacity:0;transform:scale(1.05)}
+/* cq-text — fromTo sets opacity via GSAP */
+.cq-text{opacity:0}
+
+/* ── Accessibility: reduced motion ── */
+@media(prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .cq-text{opacity:1!important}
+  .clip-img{clip-path:none!important;opacity:1!important;transform:none!important}
+  [data-r]{opacity:1!important;transform:none!important}
+  body::before{animation:none}
+  .mq-track,.ft-marquee-track{animation:none}
+}
+
+/* pkg-card: GSAP immediateRender */
+
+/* ══════════════════════════════════════════════
+   CORMORANT accent
+══════════════════════════════════════════════ */
+
+/* ── PARALLAX containers ── */
+.parallax-img{will-change:transform;transform:translateY(0)}
+
+.cg{font-family:'Arimo',sans-serif;font-style:italic}
+
+/* ══════════════════════════════════════════════
+   RESPONSIVE
+══════════════════════════════════════════════ */
+
+/* ── Tablet (≤900px) ── */
+@media(max-width:900px){
+  .pkg-cards{grid-template-columns:1fr;gap:1rem;max-width:520px;margin-left:auto;margin-right:auto}
+  .pkg-card.feat{transform:none}
+  .pkg-card.feat:hover{transform:translateY(-4px)}
+}
+
+/* ══════════════════════════════════════════════
+   RESPONSIVE — TABLET ≤768px
+══════════════════════════════════════════════ */
+@media(max-width:768px){
+  /* Spacing */
+  .wrap,.wrap-sm{padding:3.8rem 1.5rem 3.2rem}
+  .dp-wrap{padding:3.5rem 1.5rem 3rem}
+  #line-reveal{padding:4.5rem 1.5rem}
+  #cta-final{padding:4.5rem 1.5rem}
+
+  /* Layout */
+  .metoda-inner{grid-template-columns:1fr;gap:2rem}
+  .metoda-vis{height:52vw;min-height:220px}
+  .stat-row{gap:1.2rem}
+  .mentor-stats{flex-direction:column;gap:1.2rem}
+  .calc-g{grid-template-columns:1fr}
+  .calc-in{padding:1.8rem 1.5rem}
+  .mentor-body{padding:2rem 1.5rem 3rem}
+
+  /* Cinematic quotes */
+  .cq{padding:4rem 1.5rem;min-height:42vh}
+  .cq-text{font-size:clamp(1.6rem,4.8vw,2.8rem)}
+
+  /* Prog — full-height sticky, no empty gap */
+  #prog-sticky{height:100svh}
+  #prog-scroll{height:420vh!important}
+  .prog-step-wm{display:none}
+
+  /* Zoom statement */
+  .zoom-inner{padding:0 1.5rem}
+  .zoom-text{font-size:clamp(2.8rem,8vw,6rem)}
+
+  /* Banner */
+  .cine-banner{padding:1rem}
+  .cine-banner-inner{padding:1.2rem 1rem}
+  .cine-banner-inner p{font-size:.9rem}
+
+  /* Disable heavy backdrop-filter on glass cards for perf */
+  .gl{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(var(--accent-rgb),.045)}
+  .dp-shell{backdrop-filter:none;-webkit-backdrop-filter:none}
+  .timp-stats-inner{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+}
+
+/* ══════════════════════════════════════════════
+   RESPONSIVE — PHONE ≤480px
+══════════════════════════════════════════════ */
+@media(max-width:480px){
+  /* Spacing */
+  .wrap,.wrap-sm{padding:3rem 1.2rem 2.8rem}
+  .dp-wrap{padding:2.8rem 1.2rem 2.5rem}
+
+  /* Typography */
+  .s-title{letter-spacing:-.03em;font-size:clamp(1.75rem,6.5vw,2.8rem)}
+  .s-eye{font-size:.52rem;letter-spacing:.32em}
+  .s-lead{font-size:.92rem;margin-bottom:2rem;line-height:1.7}
+  .cq-text{font-size:clamp(1.45rem,5.5vw,2.4rem)}
+  .cq{padding:3.2rem 1.2rem;min-height:38vh}
+
+  /* Prog */
+  #prog-sticky{height:100svh}
+  #prog-scroll{height:300vh!important}
+  .prog-desc{font-size:clamp(.95rem,3.5vw,1.05rem)}
+  .prog-title{font-size:clamp(2rem,7.5vw,3rem)}
+
+  /* Zoom */
+  .zoom-text{font-size:clamp(2.4rem,9.5vw,3.8rem)}
+  .zoom-inner{padding:0 1.2rem}
+
+  /* Line reveal */
+  .lr-head{font-size:clamp(1.9rem,8.5vw,3rem)}
+  #line-reveal{padding:4rem 1.2rem}
+
+  /* Checkboxes */
+  .pcine-threshold{display:none}
+  .pcine-counter-row{justify-content:flex-start}
+  .pcine-cta-box{padding:1.8rem 1.2rem}
+
+  /* Pachete */
+  .pkg-btn{font-size:.82rem;padding:.8rem}
+
+  /* Hero */
+  .btn-hero-p,.btn-hero-s{padding:.65rem 1.4rem;font-size:.82rem}
+
+  /* Timp */
+  .timp-flow-t{font-size:.86rem}
+  .timp-flow-d{font-size:.75rem}
+
+  /* Marquee */
+  .mq-track{gap:1.8rem}
+  .ft-marquee-track{gap:1.8rem}
+
+  /* Calculator */
+  .calc-in{padding:1.5rem 1.2rem}
+  .res-val{font-size:2.2rem}
+
+  /* Pain list */
+  .pain-item{grid-template-columns:2.5rem 1fr;gap:1rem;padding:1.6rem 0}
+  .pain-n{font-size:1.6rem}
+  .pain-q{font-size:1.05rem}
+
+  /* Rezultate */
+  .rez-row{padding:1.5rem 0}
+  .rez-row-t{font-size:.92rem}
+
+  /* Benefits */
+  .benefit-row{padding:1.3rem 0}
+
+  /* Dashboard */
+  .dp-topbar{padding:.5rem .8rem}
+  .dp-main{padding:.8rem 1rem}
+}
+
+/* ══════════════════════════════════════════════
+   DASHBOARD PREVIEW — SaaS-style feature block
+══════════════════════════════════════════════ */
+#dashboard-preview{background:var(--bg)}
+.dp-wrap{max-width:1100px;margin:0 auto;padding:8rem 2rem 7rem}
+@media(max-width:768px){.dp-wrap{padding:5rem 1.5rem 4rem}}
+.dp-shell{
+  margin-top:4rem;border-radius:1.25rem;overflow:hidden;
+  border:1px solid rgba(255,255,255,.09);
+  background:rgba(255,255,255,.025);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 50px 120px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.05);
+  user-select:none;pointer-events:none;
+}
+.dp-topbar{
+  display:flex;align-items:center;gap:.85rem;
+  padding:.6rem 1.1rem;
+  background:rgba(255,255,255,.04);
+  border-bottom:1px solid rgba(255,255,255,.07);
+}
+.dp-tl{
+  width:22px;height:22px;border-radius:6px;
+  background:var(--accent);color:var(--bg);
+  font-size:.6rem;font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Aboreto',serif;flex-shrink:0;letter-spacing:.02em;
+}
+.dp-tlname{
+  font-size:.68rem;color:var(--cream);font-weight:500;
+  font-family:'Arimo',sans-serif;margin-right:auto;letter-spacing:.01em;
+}
+.dp-search{
+  font-size:.62rem;color:rgba(237,232,223,.28);
+  background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.07);
+  border-radius:.4rem;padding:.25rem .7rem;font-family:'Arimo',sans-serif;
+}
+.dp-av{
+  width:20px;height:20px;border-radius:50%;
+  background:linear-gradient(135deg,var(--gold),var(--accent));
+  color:var(--bg);font-size:.5rem;font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Arimo',sans-serif;
+}
+.dp-body{display:flex;min-height:300px}
+.dp-side{
+  width:130px;flex-shrink:0;padding:.7rem .55rem;
+  border-right:1px solid rgba(255,255,255,.06);
+  background:rgba(0,0,0,.08);
+  display:flex;flex-direction:column;gap:.12rem;
+}
+.dp-ni{
+  font-size:.6rem;color:rgba(237,232,223,.4);
+  padding:.35rem .6rem;border-radius:.35rem;
+  font-family:'Arimo',sans-serif;cursor:default;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.dp-ni.on{background:rgba(var(--accent-rgb),.12);color:var(--accent)}
+.dp-nbadge{
+  background:rgba(var(--accent-rgb),.18);color:var(--accent);
+  border-radius:9999px;padding:.08rem .32rem;font-size:.52rem;
+}
+.dp-nsect{
+  font-size:.5rem;letter-spacing:.12em;text-transform:uppercase;
+  color:rgba(237,232,223,.18);padding:.55rem .6rem .2rem;
+  font-family:'Arimo',sans-serif;
+}
+.dp-main{flex:1;padding:1.1rem 1.3rem;overflow:hidden;min-width:0}
+.dp-greet{
+  font-size:.72rem;color:var(--cream);font-weight:600;
+  margin-bottom:.85rem;font-family:'Arimo',sans-serif;
+}
+.dp-qs-row{display:flex;gap:.6rem;margin-bottom:.85rem;flex-wrap:wrap}
+.dp-qs{
+  flex:1;min-width:80px;background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.07);border-radius:.55rem;
+  padding:.5rem .7rem;
+}
+.dp-qsn{
+  display:block;font-family:'Aboreto',serif;
+  font-size:.88rem;color:var(--accent);margin-bottom:.1rem;
+}
+.dp-qsl{font-size:.55rem;color:rgba(237,232,223,.32);font-family:'Arimo',sans-serif}
+.dp-cards{display:flex;gap:.65rem;margin-bottom:.75rem}
+.dp-cw{
+  flex:1;background:rgba(255,255,255,.038);
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:.6rem;padding:.7rem .9rem;overflow:hidden;min-width:0;
+}
+.dp-clabel{
+  font-size:.56rem;letter-spacing:.08em;text-transform:uppercase;
+  color:rgba(237,232,223,.3);margin-bottom:.28rem;font-family:'Arimo',sans-serif;
+}
+.dp-camount{
+  font-family:'Aboreto',serif;font-size:1.05rem;
+  color:#fff;margin-bottom:.45rem;line-height:1;
+}
+.dp-camount span{font-size:.7rem;color:rgba(237,232,223,.4)}
+.dp-chart svg{width:100%;display:block;height:44px;overflow:visible}
+.dp-cstats{
+  display:flex;justify-content:space-between;
+  font-size:.54rem;font-family:'Arimo',sans-serif;margin-top:.3rem;
+}
+.dp-prow{
+  display:flex;align-items:center;gap:.5rem;padding:.32rem 0;
+  font-size:.58rem;color:rgba(237,232,223,.55);font-family:'Arimo',sans-serif;
+  border-bottom:1px solid rgba(255,255,255,.05);
+}
+.dp-prow:last-child{border-bottom:none}
+.dp-pdot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.dp-pstatus{margin-left:auto;opacity:.45}
+.dp-act{
+  background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);
+  border-radius:.55rem;padding:.6rem .9rem;
+}
+.dp-ahead{
+  font-size:.56rem;letter-spacing:.08em;text-transform:uppercase;
+  color:rgba(237,232,223,.25);margin-bottom:.45rem;font-family:'Arimo',sans-serif;
+}
+.dp-arow{
+  display:flex;align-items:center;gap:.55rem;
+  font-size:.58rem;font-family:'Arimo',sans-serif;
+  padding:.26rem 0;border-bottom:1px solid rgba(255,255,255,.04);
+}
+.dp-arow:last-child{border-bottom:none}
+.dp-adot{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.18);flex-shrink:0}
+.dp-adot.on{background:var(--accent)}
+.dp-atext{flex:1;color:rgba(237,232,223,.6)}
+.dp-atime{color:rgba(237,232,223,.25);flex-shrink:0}
+@media(max-width:600px){
+  .dp-side{display:none}
+  .dp-cards{flex-direction:column}
+  .dp-qs-row{gap:.4rem}
+}
+
+/* ══════════════════════════════════════════════
+   TIMP — ClubX: video fullscreen + stats bar
+══════════════════════════════════════════════ */
+#timp{
+  position:relative;min-height:100vh;overflow:hidden;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  padding:8rem 2rem 14rem;
+  border-top:none;
+}
+.timp-video{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;z-index:0;
+}
+.timp-overlay{
+  position:absolute;inset:0;z-index:1;
+  background:linear-gradient(to bottom,
+    rgba(35,24,16,1)   0%,
+    rgba(18,10,5,.62)  22%,
+    rgba(14,7,2,.55)   50%,
+    rgba(18,10,5,.62)  78%,
+    rgba(35,24,16,1)   100%
+  );
+}
+.timp-inner{
+  position:relative;z-index:2;
+  max-width:900px;text-align:center;
+  padding:0;margin:0 auto;
+}
+.timp-statement{
+  font-family:'Aboreto',serif;
+  font-size:clamp(2rem,5.5vw,4.5rem);
+  color:#fff;line-height:1.05;
+  letter-spacing:-.025em;margin-bottom:.85rem;
+  text-wrap:balance;
+}
+.timp-statement em{color:var(--accent);font-style:normal}
+.timp-sub{
+  text-align:center;color:rgba(237,232,223,.6);
+  font-size:clamp(.9rem,1.4vw,1.05rem);line-height:1.72;
+  max-width:560px;margin:0 auto 3.5rem;
+}
+.timp-flow{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  text-align:left;
+  border-top:1px solid rgba(255,255,255,.12);
+  border-left:1px solid rgba(255,255,255,.12);
+}
+.timp-flow-item{
+  padding:2rem 1.75rem;
+  border-right:1px solid rgba(255,255,255,.12);
+  border-bottom:1px solid rgba(255,255,255,.12);
+  transition:background .22s;
+}
+.timp-flow-item:hover{background:rgba(255,255,255,.06)}
+.timp-flow-n{
+  font-family:'Aboreto',serif;font-size:.65rem;
+  color:var(--accent);opacity:.75;letter-spacing:.12em;
+  display:block;margin-bottom:.7rem;
+}
+.timp-flow-t{font-size:.9rem;font-weight:600;color:#fff;margin-bottom:.35rem;line-height:1.25}
+.timp-flow-d{font-size:.78rem;color:rgba(255,255,255,.42);line-height:1.58}
+/* Stats bar */
+.timp-stats-bar{
+  position:absolute;bottom:2.5rem;left:50%;
+  transform:translateX(-50%);
+  z-index:3;width:calc(100% - 4rem);max-width:860px;
+}
+.timp-stats-inner{
+  display:flex;justify-content:space-around;align-items:center;
+  background:rgba(255,255,255,.07);
+  backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+  border:1px solid rgba(255,255,255,.13);
+  border-radius:2rem;padding:1.6rem 2rem;gap:1rem;
+}
+.timp-stat{display:flex;flex-direction:column;align-items:center;gap:.28rem}
+.timp-stat-n{
+  font-family:'Aboreto',serif;
+  font-size:clamp(1.5rem,3vw,2.4rem);
+  color:#fff;line-height:1;letter-spacing:-.02em;
+}
+.timp-stat-l{
+  font-size:.6rem;color:rgba(255,255,255,.45);
+  letter-spacing:.08em;text-transform:uppercase;text-align:center;
+  font-family:'Arimo',sans-serif;line-height:1.35;
+}
+.timp-stat-sep{width:1px;height:2.2rem;background:rgba(255,255,255,.1);flex-shrink:0}
+@media(max-width:768px){
+  /* On tablet: flow normally, stats bar after content */
+  #timp{
+    padding:5rem 1.5rem 3rem;
+    flex-direction:column;justify-content:flex-start;
+  }
+  .timp-flow{grid-template-columns:1fr 1fr}
+  .timp-stats-bar{
+    position:relative;bottom:auto;left:auto;transform:none;
+    width:100%;padding:2.5rem 0 0;margin-top:2rem;
+  }
+  .timp-stats-inner{padding:1.2rem 1.4rem}
+  .timp-stat-sep{display:none}
+}
+@media(max-width:480px){
+  .timp-flow{grid-template-columns:1fr}
+  .timp-flow-item{padding:1.5rem 1.2rem}
+  .timp-stats-inner{flex-wrap:wrap;gap:.6rem;border-radius:1.2rem}
+  .timp-stat{flex-basis:45%}
+  .timp-stat-n{font-size:1.5rem}
+}
+
+/* ══════════════════════════════════════════════
+   CE TE AȘTEAPTĂ — editorial divided list
+══════════════════════════════════════════════ */
+#ce-te-asteapta{background:var(--bg)}
+.benefits-list{display:flex;flex-direction:column;margin-top:3rem}
+.benefit-row{
+  display:grid;
+  grid-template-columns:2.4rem 1fr 1.8fr;
+  gap:1.5rem 2.5rem;
+  padding:1.9rem 0;
+  border-bottom:1px solid rgba(var(--accent-rgb),.07);
+  align-items:center;
+  transition:background .18s;
+}
+.benefit-row:first-child{border-top:1px solid rgba(var(--accent-rgb),.07)}
+.benefit-row:hover{background:rgba(var(--accent-rgb),.018)}
+.benefit-row-icon{color:var(--accent);opacity:.8;flex-shrink:0}
+.benefit-row-t{font-size:.96rem;font-weight:600;color:var(--cream);line-height:1.3;text-wrap:balance}
+.benefit-row-d{font-size:.855rem;color:var(--muted);line-height:1.65;text-wrap:pretty}
+@media(max-width:768px){
+  .benefit-row{grid-template-columns:2rem 1fr;gap:1rem 1.2rem;padding:1.6rem 0}
+  .benefit-row-d{grid-column:2}
+}
+@media(max-width:480px){
+  .benefit-row{padding:1.4rem 0}
+  .benefit-row-t{font-size:.9rem}
+}
+
+/* ══════════════════════════════════════════════
+   PACHETE — double payment buttons
+══════════════════════════════════════════════ */
+.pkg-fo-double{
+  padding:1.5rem 1.75rem;
+  border-top:1px solid var(--border);
+  display:flex;flex-direction:column;gap:.55rem;
+}
+.pkg-btn-avans{
+  border:1.5px solid rgba(var(--accent-rgb),.38) !important;
+  background:transparent;color:var(--accent);
+}
+.pkg-btn-avans:hover{
+  background:rgba(var(--accent-rgb),.08);
+  border-color:var(--accent) !important;
+  transform:translateY(-2px);
+}
+.pkg-btn-integral{
+  background:var(--accent);color:var(--bg);
+  box-shadow:0 6px 22px rgba(var(--accent-rgb),.2);
+}
+.pkg-btn-integral:hover{
+  background:#fff;transform:translateY(-2px);
+  box-shadow:0 12px 32px rgba(var(--accent-rgb),.3);
+}
+.pkg-card.feat .pkg-fo-double{border-top-color:rgba(35,24,16,.14)}
+.pkg-card.feat .pkg-btn-avans{
+  border-color:rgba(35,24,16,.28) !important;
+  color:rgba(35,24,16,.72);
+}
+.pkg-card.feat .pkg-btn-avans:hover{background:rgba(35,24,16,.08);border-color:rgba(35,24,16,.5) !important}
+.pkg-card.feat .pkg-btn-integral{background:var(--bg);color:var(--accent);box-shadow:none}
+.pkg-card.feat .pkg-btn-integral:hover{background:rgba(35,24,16,.88);transform:translateY(-2px)}
+
+/* GSAP initial states applied via JS; prevent FOUC */
+
+/* ══════════════════════════════════════════════
+   ZOOM STATEMENT — Resona scroll-forward block
+══════════════════════════════════════════════ */
+#zoom-statement{position:relative;background:var(--bg)}
+#zoom-pin{
+  height:100vh;display:flex;align-items:center;
+  justify-content:center;overflow:hidden;
+}
+.zoom-inner{
+  text-align:center;max-width:1000px;
+  padding:0 3rem;will-change:transform,opacity;
+}
+.zoom-eye{
+  font-size:.56rem;letter-spacing:.44em;text-transform:uppercase;
+  color:var(--accent);margin-bottom:2rem;display:block;opacity:0;
+}
+.zoom-text{
+  font-family:'Aboreto',serif;
+  font-size:clamp(3.2rem,9.5vw,8.5rem);
+  color:#fff;line-height:.95;
+  letter-spacing:-.025em;margin-bottom:2.5rem;
+  opacity:0;will-change:transform,opacity;
+  text-wrap:balance;
+}
+.zoom-text em{
+  font-style:normal;
+  background:linear-gradient(135deg,var(--accent) 0%,var(--gold) 100%);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+.zoom-sub{
+  font-size:clamp(.95rem,1.5vw,1.15rem);
+  color:rgba(237,232,223,.6);line-height:1.72;
+  max-width:580px;margin:0 auto;opacity:0;
+  text-wrap:pretty;
+}
+
+/* ══════════════════════════════════════════════
+   LINE REVEAL — Resona dark band
+══════════════════════════════════════════════ */
+#line-reveal{background:#140d08;padding:10rem 2rem;overflow:hidden}
+.lr-inner{max-width:900px;margin:0 auto;text-align:center}
+.lr-line-wrap{margin-bottom:4rem;overflow:hidden}
+.lr-line{
+  height:1.5px;
+  background:linear-gradient(to right,transparent 0%,rgba(255,255,255,.85) 20%,rgba(255,255,255,.85) 80%,transparent 100%);
+  transform-origin:left center;transform:scaleX(0);
+}
+.lr-body{opacity:0;transform:translateY(30px)}
+.lr-eye{
+  font-size:.56rem;letter-spacing:.44em;text-transform:uppercase;
+  color:var(--accent);margin-bottom:1.5rem;display:block;
+}
+.lr-head{
+  font-family:'Aboreto',serif;
+  font-size:clamp(2.4rem,7vw,6rem);
+  color:#fff;line-height:1;letter-spacing:-.025em;
+  text-wrap:balance;
+}
+.lr-head em{color:var(--accent);font-style:normal}
+
+/* ══════════════════════════════════════════════
+   PENTRU CINE — INTERACTIVE CHECKBOXES
+══════════════════════════════════════════════ */
+.pcine-checks-wrap{
+  max-width:940px;margin:0 auto;
+  padding:0 2rem 2rem;
+}
+.pcine-checks{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:.75rem;margin-bottom:2rem;
+}
+@media(max-width:640px){.pcine-checks{grid-template-columns:1fr}}
+.pck{
+  display:flex;align-items:flex-start;gap:1rem;
+  padding:1.1rem 1.3rem;border-radius:1rem;
+  border:1.5px solid rgba(var(--accent-rgb),.1);
+  background:rgba(var(--accent-rgb),.02);
+  cursor:pointer;
+  transition:border-color .25s,background .25s,transform .2s,box-shadow .25s;
+  user-select:none;
+}
+.pck:hover{
+  border-color:rgba(var(--accent-rgb),.28);
+  background:rgba(var(--accent-rgb),.05);
+  transform:translateY(-2px);
+}
+.pck.checked{
+  border-color:var(--accent);
+  background:rgba(var(--accent-rgb),.1);
+  box-shadow:0 4px 20px rgba(var(--accent-rgb),.12);
+}
+.pck-inp{display:none}
+.pck-box{
+  width:22px;height:22px;border-radius:6px;
+  border:1.5px solid rgba(var(--accent-rgb),.35);
+  flex-shrink:0;display:flex;align-items:center;justify-content:center;
+  transition:all .25s cubic-bezier(.2,.8,.2,1);margin-top:1px;
+}
+.pck.checked .pck-box{background:var(--accent);border-color:var(--accent)}
+.pck-box svg{opacity:0;transform:scale(.4);transition:all .2s cubic-bezier(.2,.8,.2,1)}
+.pck.checked .pck-box svg{opacity:1;transform:scale(1)}
+.pck-txt{
+  font-size:clamp(.85rem,1.3vw,.97rem);
+  color:rgba(237,232,223,.72);line-height:1.52;
+  transition:color .2s;text-wrap:pretty;
+}
+.pck.checked .pck-txt{color:var(--cream)}
+.pck-txt strong{color:#fff}
+.pcine-cta-box{
+  margin-top:2.5rem;padding:3rem 2.5rem;
+  border-radius:1.75rem;
+  background:linear-gradient(135deg,rgba(var(--accent-rgb),.06) 0%,rgba(196,240,228,.02) 100%);
+  border:1.5px solid rgba(var(--accent-rgb),.12);
+  text-align:center;position:relative;
+  min-height:120px;
+  transition:border-color .45s ease,background .45s ease;
+}
+.pcine-cta-box.visible{
+  border-color:rgba(var(--accent-rgb),.28);
+  background:linear-gradient(135deg,rgba(var(--accent-rgb),.09) 0%,rgba(196,240,228,.03) 100%);
+}
+/* Hint — shown when NOT .visible */
+.pcine-hint-state{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6rem;
+  padding:.5rem 0;
+  opacity:1;transition:opacity .35s ease;
+}
+.pcine-cta-box.visible .pcine-hint-state{opacity:0;pointer-events:none;position:absolute;inset:0}
+/* CTA content — hidden until .visible */
+.pcine-cta-content{
+  opacity:0;transform:translateY(16px);
+  pointer-events:none;
+  transition:opacity .5s ease .1s,transform .5s ease .1s;
+}
+.pcine-cta-box.visible .pcine-cta-content{opacity:1;transform:translateY(0);pointer-events:auto}
+.pcine-cta-label{
+  font-family:'Aboreto',serif;
+  font-size:clamp(1.5rem,3.5vw,2.4rem);
+  color:#fff;margin-bottom:.75rem;letter-spacing:-.02em;
+}
+.pcine-cta-sub{
+  font-size:.94rem;color:rgba(237,232,223,.7);
+  margin-bottom:1.75rem;line-height:1.65;
+}
+.pcine-cta-sub strong{color:var(--accent)}
+.pcine-cta-btn{
+  display:inline-flex;align-items:center;gap:.6rem;
+  background:var(--accent);color:var(--bg);
+  padding:.88rem 2.4rem;border-radius:9999px;
+  font-weight:700;font-size:.95rem;letter-spacing:.01em;
+  border:none;cursor:pointer;text-decoration:none;
+  transition:all .25s cubic-bezier(.2,.8,.2,1);
+}
+.pcine-cta-btn:hover{
+  background:#fff;
+  box-shadow:0 0 32px rgba(var(--accent-rgb),.42);
+  transform:scale(1.04);
+}
+.pcine-progress{
+  height:2px;background:rgba(var(--accent-rgb),.12);
+  border-radius:2px;margin-bottom:.75rem;overflow:hidden;
+}
+.pcine-progress-fill{
+  height:100%;width:0%;
+  background:linear-gradient(to right,var(--accent),var(--gold));
+  border-radius:2px;transition:width .45s cubic-bezier(.2,.8,.2,1);
+}
+.pcine-counter-row{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:1.5rem;
+}
+.pcine-counter{
+  font-size:.72rem;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--muted);
+}
+.pcine-counter strong{color:var(--accent)}
+.pcine-threshold{
+  font-size:.68rem;color:rgba(var(--accent-rgb),.5);
+  letter-spacing:.06em;
+}
+</style>
+</head>
+<body>
+
+<!-- FIXED LAYERS -->
+<div class="grain" aria-hidden="true"></div>
+<div id="prog" aria-hidden="true"></div>
+
+<!-- ══════════════════════════════════════════════
+     LOADER
+══════════════════════════════════════════════ -->
+<div id="loader" role="status" aria-live="polite">
+  <div class="ld-logo">
+    <img src="/logo.svg" alt="Arhitectura Afacerii">
+  </div>
+  <div class="ld-counter" id="ld-num">000</div>
+  <p class="ld-label">Se încarcă</p>
+  <div class="ld-track"><div class="ld-fill" id="ld-fill"></div></div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     NAVBAR — liquid glass pill
+══════════════════════════════════════════════ -->
+<nav id="nav" aria-label="Navigație principală">
+  <div class="nav-pill lgl">
+    <div class="nav-logo">
+      <img src="/logo.svg" alt="Arhitectura Afacerii">
+    </div>
+    <div class="nav-links">
+      <a href="#programa">Programa</a>
+      <a href="#mentor">Victor</a>
+      <a href="#pachete">Pachete</a>
+    </div>
+    <div class="nav-pill-sep"></div>
+    <a href="#pachete" class="nav-cta-pill">Rezervă Locul</a>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════════════════
+     HERO — FULLSCREEN CINEMATIC
+══════════════════════════════════════════════ -->
+<section id="hero">
+
+  <!-- Full-screen video background with parallax -->
+  <div class="h-bg" id="h-bg">
+    <video autoplay muted loop playsinline preload="auto"
+           aria-hidden="true">
+      <source src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260508_155101_f2540600-6fe9-433e-8e48-b3f4b72f0727.mp4" type="video/mp4">
+    </video>
+  </div>
+  <div class="h-overlay" aria-hidden="true"></div>
+
+  <!-- Giant centered title -->
+  <div class="hero-inner">
+
+    <!-- Urgency badge -->
+    <div class="lgl h-badge" id="h-badge" aria-live="polite">
+      <span class="h-badge-dot"></span>
+      <span>Flux 1 · 18 Mai · Locuri limitate</span>
+    </div>
+
+    <!-- Cycling eyebrow -->
+    <div class="h-eyebrow-row" id="he1">
+      <span class="h-eyebrow-brand">Victor Morar</span>
+      <span class="h-eyebrow-sep">·</span>
+      <span class="h-eyebrow-live" id="eyebrow-live">Practicum de Sistematizare</span>
+    </div>
+
+    <!-- Aboreto title — character-by-character reveal -->
+    <h1 class="h-title" id="he2" aria-label="Arhitectura Afacerii">
+      <span id="he2-line1"></span>
+      <br>
+      <span id="he2-line2"></span>
+    </h1>
+
+  </div>
+
+  <!-- Bottom 3-column bar (MicroVisuals layout) -->
+  <div class="h-bottom" id="he-bottom">
+
+    <!-- Left: mentor stats -->
+    <div class="h-bottom-side">
+      <strong>Victor Morar</strong>
+      18 ani de antreprenoriat real. 5 companii construite. Rulaje de zeci de milioane €.
+    </div>
+
+    <!-- Center: CTAs -->
+    <div class="h-bottom-ctas">
+      <a href="#programa" class="btn-hero-p" id="btn-main">
+        <span>Descoperă Proiectul</span>
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+      </a>
+      <a href="#pachete" class="btn-hero-s lgl">Rezervă Locul</a>
+    </div>
+
+    <!-- Right: program stats -->
+    <div class="h-bottom-side h-bottom-right">
+      <strong>8 săptămâni · 6 etape</strong>
+      Afacerea ta sistematizată — funcționând fără tine în centru.
+    </div>
+
+  </div>
+
+</section>
+
+<!-- ══════════════════════════════════════════════
+     ZOOM STATEMENT — Resona scroll-forward block
+══════════════════════════════════════════════ -->
+<section id="zoom-statement">
+  <div id="zoom-pin">
+    <div class="zoom-inner">
+      <span class="zoom-eye">Construiește cu Proiect</span>
+      <h2 class="zoom-text" id="zoom-text">Afacerea ta<br>construită cu <em>proiect.</em></h2>
+      <p class="zoom-sub" id="zoom-sub">Nu cu soluții de moment. Nu cu pompieri. Cu o arhitectură reală — care funcționează fără tine în centru.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     QUOTE 1
+══════════════════════════════════════════════ -->
+<section class="cq" id="q1">
+  <div class="divider" aria-hidden="true"></div>
+  <h2 class="cq-text" id="qt1">Sistemul lucrează pentru tine,<br>nu invers.</h2>
+  <div class="divider" style="margin-top:3.5rem;margin-bottom:0" aria-hidden="true"></div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     PROBLEMA
+══════════════════════════════════════════════ -->
+<section id="problema">
+  <div class="wrap">
+    <p class="s-eye" data-r>Recunoști vreunul din acestea?</p>
+    <h2 class="s-title" data-r>Realitatea pe care o știi</h2>
+    <p class="s-lead" data-r>Nu sunt situații ipotetice. Sunt cuvintele exacte ale antreprenorilor cu care am vorbit înainte să construim împreună.</p>
+    <div class="divider" data-r></div>
+
+    <div class="pain-list">
+      <div class="pain-item" data-r>
+        <span class="pain-n">01</span>
+        <div>
+          <p class="pain-q">"Fără mine nu se face nimic."</p>
+          <p class="pain-d">Totul trece prin tine. Orice decizie, orice urgență. Nu poți pleca 7 zile fără să se oprească firma. Businessul e construit în jurul unei singure persoane — tu.</p>
+        </div>
+      </div>
+      <div class="pain-item" data-r>
+        <span class="pain-n">02</span>
+        <div>
+          <p class="pain-q">"Mă simt ca un coș de gunoi."</p>
+          <p class="pain-d">Fiecare angajat vine și îți aruncă problema. Nu ai nicio oră continuă de gândit strategic. Ziua ta e stingere de incendii, de dimineața până seara.</p>
+        </div>
+      </div>
+      <div class="pain-item" data-r>
+        <span class="pain-n">03</span>
+        <div>
+          <p class="pain-q">"Am angajat oameni, dar tot eu fac totul."</p>
+          <p class="pain-d">Nu oamenii sunt problema. Nu există un sistem în care să poată performa fără tine. Și tu ești singurul care știe cum merg lucrurile.</p>
+        </div>
+      </div>
+      <div class="pain-item" data-r>
+        <span class="pain-n">04</span>
+        <div>
+          <p class="pain-q">"Muncesc mult și înaintez prea puțin."</p>
+          <p class="pain-d">Profitul nu crește proporțional cu efortul. Crești în volum, nu în libertate. Și nu știi de unde să o apuci ca să schimbi asta.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="pain-footer" data-r>
+      <p>Nu oamenii sunt problema. Nu reclama. Nu instrumentele.<br>
+      <strong>Problema e că nu există un proiect.</strong></p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     MENTOR — VICTOR MORAR
+══════════════════════════════════════════════ -->
+<section id="mentor">
+  <div class="mentor-outer">
+  <div class="mentor-g">
+    <div class="mentor-img-col">
+      <img src="/mentor.png" alt="Victor Morar — Arhitectura Afacerii" loading="lazy">
+    </div>
+    <div class="mentor-body">
+      <p class="mentor-eye" data-r>Mentorul tău</p>
+      <h2 class="mentor-name" data-r>Victor<br>Morar</h2>
+      <div class="mentor-rule" data-r></div>
+      <p class="mentor-bio" data-r>
+        <strong>18 ani de antreprenoriat real.</strong> Cinci companii construite, rulaje de zeci de milioane de euro, și greșeli plătite scump — din care ai de învățat tu acum, în câteva săptămâni.<br><br>
+        Am trecut prin exact ce treci tu. Construiam din bucăți, reparam toată viața. Când am înțeles că problema nu e în oameni, nu e în piață — ci în lipsa unui proiect — totul s-a schimbat.<br><br>
+        <strong>La practicum nu-ți construiesc eu afacerea. Te învăț cum să o construiești tu.</strong> Și asta e o diferență care contează pentru tot restul vieții tale de antreprenor.
+      </p>
+      <div class="mentor-stats" data-r>
+        <div class="ms"><span class="ms-n grad-num">18</span><span class="ms-l">ani de<br>antreprenoriat</span></div>
+        <div class="ms"><span class="ms-n grad-num">5</span><span class="ms-l">companii<br>construite</span></div>
+        <div class="ms"><span class="ms-n grad-num">5%</span><span class="ms-l">antreprenori<br>cu această claritate</span></div>
+      </div>
+    </div>
+  </div>
+  </div><!-- /mentor-outer -->
+</section>
+
+<!-- ══════════════════════════════════════════════
+     QUOTE 2
+══════════════════════════════════════════════ -->
+<section class="cq" id="q2">
+  <div class="divider"></div>
+  <h2 class="cq-text" id="qt2">O casă construită cu proiect nu necesită <em>reparații pe viață.</em></h2>
+  <div class="divider" style="margin-top:3.5rem;margin-bottom:0"></div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     METODA
+══════════════════════════════════════════════ -->
+<section id="metoda">
+  <div class="wrap">
+    <div class="metoda-inner">
+      <div class="metoda-text">
+        <p class="s-eye" data-r>Metoda</p>
+        <div class="divider-left" data-r></div>
+        <h2 class="s-title" style="text-align:left" data-r>O afacere se construiește ca o casă.</h2>
+        <p class="s-lead" style="text-align:left;margin-left:0" data-r>
+          Nimeni normal la cap nu construiește o casă fără proiect. Dar exact asta fac majoritatea antreprenorilor — o decizie acum, un proces improvizat mâine.
+        </p>
+        <p class="s-lead cg" style="text-align:left;margin-left:0;color:var(--accent);margin-top:-2rem" data-r>
+          Practicumul îți dă proiectul casei. Până când stă în picioare fără tine în centru.
+        </p>
+        <div class="stat-row" data-r>
+          <div class="stat-i"><span class="stat-n grad-num" data-cnt="7">7</span><span class="stat-l">Etape</span></div>
+          <div class="stat-i"><span class="stat-n grad-num" data-cnt="24">24</span><span class="stat-l">Pași concreți</span></div>
+          <div class="stat-i"><span class="stat-n grad-num" data-cnt="8">8</span><span class="stat-l">Săptămâni</span></div>
+        </div>
+      </div>
+      <div class="metoda-vis clip-img">
+        <img src="/etapa-1.jpeg" alt="Arhitectura Afacerii — proiect" loading="lazy">
+        <div class="metoda-badge">Proiectul Tău</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     PROGRAMA — FULL-SCREEN CINEMATIC
+══════════════════════════════════════════════ -->
+<section id="programa">
+  <div class="wrap" style="padding-bottom:3rem">
+    <p class="s-eye" data-r>Programa</p>
+    <h2 class="s-title" data-r>6 Etape. O Casă Gata.</h2>
+    <p class="s-lead" data-r>Fiecare etapă are un rezultat concret — nu doar cunoștință, ci un sistem pus în funcțiune.</p>
+  </div>
+
+  <!-- Full-screen scroll container — 6 steps × 100vh -->
+  <div id="prog-scroll" style="height:600vh">
+    <div id="prog-sticky">
+
+      <!-- Background images (CSS background-image for lazy CSS) -->
+      <div class="prog-bg on"  style="background-image:url('/etapa-1.jpeg')" aria-hidden="true"></div>
+      <div class="prog-bg"     style="background-image:url('/etapa-2.jpeg')" aria-hidden="true"></div>
+      <div class="prog-bg"     style="background-image:url('/etapa-3.jpeg')" aria-hidden="true"></div>
+      <div class="prog-bg"     style="background-image:url('/etapa-4.jpeg')" aria-hidden="true"></div>
+      <div class="prog-bg"     style="background-image:url('/etapa-5.jpeg')" aria-hidden="true"></div>
+      <div class="prog-bg"     style="background-image:url('/etapa-6.jpeg')" aria-hidden="true"></div>
+
+      <!-- Texture + cinematic overlay -->
+      <div class="prog-halftone" aria-hidden="true"></div>
+      <div class="prog-overlay"  aria-hidden="true"></div>
+
+      <!-- HUD: counter + progress bar -->
+      <div class="prog-hud">
+        <span class="prog-ctr-badge" id="prog-ctr">01 / 06</span>
+        <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+      </div>
+
+      <!-- Step indicator dots -->
+      <div class="prog-dots" id="prog-dots" role="tablist" aria-label="Etape">
+        <span class="prog-dot on" data-di="0" role="tab" aria-label="Etapa 1" tabindex="0"></span>
+        <span class="prog-dot" data-di="1" role="tab" aria-label="Etapa 2" tabindex="0"></span>
+        <span class="prog-dot" data-di="2" role="tab" aria-label="Etapa 3" tabindex="0"></span>
+        <span class="prog-dot" data-di="3" role="tab" aria-label="Etapa 4" tabindex="0"></span>
+        <span class="prog-dot" data-di="4" role="tab" aria-label="Etapa 5" tabindex="0"></span>
+        <span class="prog-dot" data-di="5" role="tab" aria-label="Etapa 6" tabindex="0"></span>
+      </div>
+
+      <!-- Content panels -->
+      <div class="prog-panel on" data-pi="0">
+        <div class="prog-panel-in">
+          <div class="prog-step-wm" aria-hidden="true">01</div>
+      <span class="prog-etapa">Etapa 1</span>
+          <h3 class="prog-title">Fundația</h3>
+          <p class="prog-desc">Claritate totală ca proprietar: ce faci tu, ce nu mai faci tu, unde merge compania în 3–5 ani. Construim împreună primul tău plan personalizat pe 8 săptămâni — adaptat situației tale specifice, nu generic.</p>
+          <div class="prog-tags">
+            <span class="prog-tag">📋 Plan personalizat 8 săptămâni</span>
+            <span class="prog-tag">Documentul Fundației</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="prog-panel" data-pi="1">
+        <div class="prog-panel-in">
+          <div class="prog-step-wm" aria-hidden="true">02</div>
+      <span class="prog-etapa">Etapa 2</span>
+          <h3 class="prog-title">Pereții Portanți</h3>
+          <p class="prog-desc">Structura organizațională reală: cine ce face, cui raportează, ce rezultat produce. Un antreprenor cu 15 angajați pierdea 25.000–35.000€ pe an din lipsă de structură. Construim organigrama care durează.</p>
+          <div class="prog-tags">
+            <span class="prog-tag">🏗 Organigramă finală</span>
+            <span class="prog-tag">Fișe de rol scrise</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="prog-panel" data-pi="2">
+        <div class="prog-panel-in">
+          <div class="prog-step-wm" aria-hidden="true">03</div>
+      <span class="prog-etapa">Etapa 3</span>
+          <h3 class="prog-title">Instalațiile</h3>
+          <p class="prog-desc">Procesele operaționale — etapa cea mai grea. Metoda de a documenta un proces în 20 de minute cu telefonul. Când termini, un angajat nou poate intra și știe exact ce are de făcut. Fără tine lângă el.</p>
+          <div class="prog-tags">
+            <span class="prog-tag">⚙️ Procese documentate</span>
+            <span class="prog-tag">5 instrucțiuni model</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="prog-panel" data-pi="3">
+        <div class="prog-panel-in">
+          <div class="prog-step-wm" aria-hidden="true">04</div>
+      <span class="prog-etapa">Etapa 4</span>
+          <h3 class="prog-title">Contoarele</h3>
+          <p class="prog-desc">Fără contoare, nu conduci — ghicești. Construim tabloul de bord: 3–5 cifre simple pe rol, raport săptămânal automat. De acum conduci din cifre, nu din telefoane și intuiții.</p>
+          <div class="prog-tags">
+            <span class="prog-tag">📊 Tablou de bord activ</span>
+            <span class="prog-tag">Raport automat</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="prog-panel" data-pi="4">
+        <div class="prog-panel-in">
+          <div class="prog-step-wm" aria-hidden="true">05</div>
+      <span class="prog-etapa">Etapa 5</span>
+          <h3 class="prog-title">Predarea Cheilor</h3>
+          <p class="prog-desc">Diferența reală dintre a da o sarcină și a preda responsabilitatea. Scriptul exact de comunicare, cele 5 greșeli clasice la delegare, planul de retragere pe 30 de zile din operațional.</p>
+          <div class="prog-tags">
+            <span class="prog-tag">🔑 Procese predate 100%</span>
+            <span class="prog-tag">Acorduri semnate</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="prog-panel" data-pi="5">
+        <div class="prog-panel-in">
+          <div class="prog-step-wm" aria-hidden="true">06</div>
+      <span class="prog-etapa">Etapa 6</span>
+          <h3 class="prog-title">Recepția Finală</h3>
+          <p class="prog-desc">Verifici tot ce ai construit. Pleci cu afacerea sistematizată și cu competența de sistematizare — pe care o ai pentru tot restul vieții. Planificăm prima vacanță-test de 1–2 săptămâni.</p>
+          <div class="prog-tags">
+            <span class="prog-tag">🏡 Dosarul complet</span>
+            <span class="prog-tag">Plan 90 zile post-practicum</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     QUOTE 3
+══════════════════════════════════════════════ -->
+<section class="cq" id="q3">
+  <div class="divider"></div>
+  <h2 class="cq-text" id="qt3">Fiecare lună de așteptare costă<br>mai mult decât <em>practicumul întreg.</em></h2>
+  <div class="divider" style="margin-top:3.5rem;margin-bottom:0"></div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     REZULTATE
+══════════════════════════════════════════════ -->
+<section id="rezultate">
+  <div class="wrap">
+    <p class="s-eye" data-r>La capătul celor 8 săptămâni</p>
+    <h2 class="s-title" data-r>Ce ai în mână</h2>
+    <div class="divider" data-r></div>
+    <div class="rez-list">
+      <div class="rez-row" data-r>
+        <svg class="rez-row-ic" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <p class="rez-row-t">Roluri clare, procese scrise</p>
+        <p class="rez-row-d">Oricine intră știe ce face, fără să te întrebe pe tine. Fiecare angajat are responsabilitate proprie, înscrisă în sistem.</p>
+        <span class="rez-row-n">01</span>
+      </div>
+      <div class="rez-row" data-r>
+        <svg class="rez-row-ic" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        <p class="rez-row-t">Conduci din Dashboard</p>
+        <p class="rez-row-d">Rapoarte direct pe masă. Știi în timp real ce merge, ce nu, fără să suni pe nimeni și fără să ghicești.</p>
+        <span class="rez-row-n">02</span>
+      </div>
+      <div class="rez-row" data-r>
+        <svg class="rez-row-ic" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <p class="rez-row-t">Echipă care funcționează</p>
+        <p class="rez-row-d">Nu fără tine complet — ci fără tine în fiecare micro-decizie. Oamenii execută, tu conduci.</p>
+        <span class="rez-row-n">03</span>
+      </div>
+      <div class="rez-row" data-r>
+        <svg class="rez-row-ic" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <p class="rez-row-t">Timp recuperat real</p>
+        <p class="rez-row-d">Prima vacanță de 1–2 săptămâni fără să se oprească nimic. Nu e promisiune — e primul test pe care îl planificăm la etapa 8.</p>
+        <span class="rez-row-n">04</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     DASHBOARD PREVIEW — SaaS feature showcase
+══════════════════════════════════════════════ -->
+<section id="dashboard-preview">
+  <div class="dp-wrap">
+    <p class="s-eye" data-r>Cum arată în practică</p>
+    <h2 class="s-title" data-r>Afacerea ta,<br>din <em style="font-style:normal;color:var(--accent)">dashboard.</em></h2>
+    <p class="s-lead" data-r>Nu mai conduci din memorie și WhatsApp. Conduci dintr-un centru de comandă — în timp real, cu date clare.</p>
+
+    <div class="dp-shell" data-r>
+
+      <!-- Top bar -->
+      <div class="dp-topbar">
+        <div class="dp-tl">AA</div>
+        <span class="dp-tlname">Arhitectura Afacerii</span>
+        <div class="dp-search">⌘K &nbsp;Caută procese, echipă...</div>
+        <div class="dp-av">VM</div>
+      </div>
+
+      <!-- Body: Sidebar + Main -->
+      <div class="dp-body">
+
+        <!-- Sidebar -->
+        <div class="dp-side">
+          <div class="dp-ni on">🏠 Fundația</div>
+          <div class="dp-ni">👥 Echipă <span class="dp-nbadge">3</span></div>
+          <div class="dp-ni">📋 Procese</div>
+          <div class="dp-ni">📊 Dashboard</div>
+          <div class="dp-ni">🎯 Contoare</div>
+          <div class="dp-nsect">Sisteme</div>
+          <div class="dp-ni">📝 Instrucțiuni</div>
+          <div class="dp-ni">⚙️ Setări</div>
+        </div>
+
+        <!-- Main content -->
+        <div class="dp-main">
+          <p class="dp-greet">Bun venit, Victor 👋</p>
+
+          <!-- Quick stats -->
+          <div class="dp-qs-row">
+            <div class="dp-qs">
+              <span class="dp-qsn">+28%</span>
+              <span class="dp-qsl">Eficiență echipă</span>
+            </div>
+            <div class="dp-qs">
+              <span class="dp-qsn">4.2 ore</span>
+              <span class="dp-qsl">Eliberate zilnic</span>
+            </div>
+            <div class="dp-qs">
+              <span class="dp-qsn">87%</span>
+              <span class="dp-qsl">Procese active</span>
+            </div>
+          </div>
+
+          <!-- Cards -->
+          <div class="dp-cards">
+
+            <!-- Profit chart card -->
+            <div class="dp-cw">
+              <p class="dp-clabel">Profit Lunar</p>
+              <p class="dp-camount">18.450 <span>€</span></p>
+              <div class="dp-chart">
+                <svg viewBox="0 0 260 44" preserveAspectRatio="none" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="dpGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#C4F0E4" stop-opacity=".22"/>
+                      <stop offset="100%" stop-color="#C4F0E4" stop-opacity="0"/>
+                    </linearGradient>
+                  </defs>
+                  <path d="M0 38 C30 36,50 28,80 24 S115 14,145 16 S185 9,260 4 L260 44 L0 44 Z" fill="url(#dpGrad)"/>
+                  <path d="M0 38 C30 36,50 28,80 24 S115 14,145 16 S185 9,260 4" fill="none" stroke="#C4F0E4" stroke-width="1.4"/>
+                </svg>
+              </div>
+              <div class="dp-cstats">
+                <span style="color:#4ade80">↑ +2.1K față de luna trecută</span>
+                <span style="color:rgba(237,232,223,.28)">30 zile</span>
+              </div>
+            </div>
+
+            <!-- Processes card -->
+            <div class="dp-cw">
+              <p class="dp-clabel">Procese Active</p>
+              <div class="dp-prow">
+                <span class="dp-pdot" style="background:#4ade80"></span>
+                <span>Onboarding Angajat</span>
+                <span class="dp-pstatus">Activ</span>
+              </div>
+              <div class="dp-prow">
+                <span class="dp-pdot" style="background:#4ade80"></span>
+                <span>Raport Săptămânal</span>
+                <span class="dp-pstatus">Activ</span>
+              </div>
+              <div class="dp-prow">
+                <span class="dp-pdot" style="background:#C9A96E"></span>
+                <span>Review Lunar KPI</span>
+                <span class="dp-pstatus">În lucru</span>
+              </div>
+              <div class="dp-prow">
+                <span class="dp-pdot" style="background:rgba(237,232,223,.2)"></span>
+                <span>Manual Angajat Nou</span>
+                <span class="dp-pstatus">Draft</span>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Recent activity -->
+          <div class="dp-act">
+            <p class="dp-ahead">Activitate Recentă</p>
+            <div class="dp-arow">
+              <span class="dp-adot on"></span>
+              <span class="dp-atext">Etapa 3 — Organigrama finalizată</span>
+              <span class="dp-atime">Azi, 10:32</span>
+            </div>
+            <div class="dp-arow">
+              <span class="dp-adot on"></span>
+              <span class="dp-atext">KPI lună actualizat · +18% față de target</span>
+              <span class="dp-atime">Ieri</span>
+            </div>
+            <div class="dp-arow">
+              <span class="dp-adot"></span>
+              <span class="dp-atext">Manual operațional — versiunea 2</span>
+              <span class="dp-atime">3 zile</span>
+            </div>
+          </div>
+
+        </div><!-- /dp-main -->
+      </div><!-- /dp-body -->
+    </div><!-- /dp-shell -->
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     CALCULATOR
+══════════════════════════════════════════════ -->
+<section id="calculator">
+  <div class="wrap">
+    <p class="s-eye" data-r>Impact Financiar</p>
+    <h2 class="s-title" data-r>Costul Haosului</h2>
+    <p class="s-lead" data-r>Calculează cât te costă lipsa unui sistem în fiecare lună.</p>
+    <div class="calc-g">
+      <div class="gl calc-in" data-r>
+        <div class="in-g">
+          <div class="in-row">
+            <label class="in-lab" for="inp-h">Ore pierdute/zi (operațional)</label>
+            <span class="in-val" id="val-h">4 ore</span>
+          </div>
+          <input type="range" id="inp-h" min="1" max="14" value="4" aria-label="Ore pierdute pe zi">
+        </div>
+        <div class="in-g">
+          <div class="in-row">
+            <label class="in-lab" for="inp-s">Număr angajați</label>
+            <span class="in-val" id="val-s">5</span>
+          </div>
+          <input type="range" id="inp-s" min="1" max="50" value="5" aria-label="Număr angajați">
+        </div>
+        <div class="in-g">
+          <div class="in-row">
+            <label class="in-lab" for="inp-p">Profit lunar actual (€)</label>
+            <span class="in-val" id="val-p">5.000€</span>
+          </div>
+          <input type="range" id="inp-p" min="1000" max="100000" step="1000" value="5000" aria-label="Profit lunar">
+        </div>
+      </div>
+      <div class="calc-res" data-r>
+        <div class="gl res-card hi">
+          <p class="res-lab">Pierdere Anuală Estimată</p>
+          <p class="res-val" id="res-loss">12.000€</p>
+          <p class="res-d">Bani care dispar prin ineficiență, erori și timp pierdut de tine și echipa ta.</p>
+        </div>
+        <div class="gl res-card">
+          <p class="res-lab">Potențial cu Sistem</p>
+          <p class="res-val" id="res-gain">6.500€</p>
+          <p class="res-d">Profit lunar estimat după sistematizare (creștere minimă de 30%).</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     TIMP — ClubX: video fullscreen + stats bar
+══════════════════════════════════════════════ -->
+<section id="timp">
+
+  <!-- Video background -->
+  <video class="timp-video" autoplay muted loop playsinline preload="none" aria-hidden="true">
+    <source src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260323_071151_38c3924f-c312-48af-a196-3fbb80e4226f.mp4" type="video/mp4">
+  </video>
+  <div class="timp-overlay" aria-hidden="true"></div>
+
+  <!-- Content -->
+  <div class="timp-inner">
+    <p class="s-eye" style="color:rgba(196,240,228,.7)" data-r>Dincolo de cifre</p>
+    <h2 class="timp-statement" data-r>Sistematizarea nu e <em>doar</em> despre câți bani îți aduce.</h2>
+    <p class="timp-sub" data-r>Îți aduce ceva mai valoros decât profitul — timp real, pe care tu decizi cum îl folosești.</p>
+
+    <div class="timp-flow">
+      <div class="timp-flow-item">
+        <span class="timp-flow-n">01</span>
+        <p class="timp-flow-t">Decizii strategice</p>
+        <p class="timp-flow-d">Conduci din poziție de lider, nu de executant.</p>
+      </div>
+      <div class="timp-flow-item">
+        <span class="timp-flow-n">02</span>
+        <p class="timp-flow-t">Claritate în business</p>
+        <p class="timp-flow-d">Scapi de haos. Știi exact ce funcționează și unde să mergi.</p>
+      </div>
+      <div class="timp-flow-item">
+        <span class="timp-flow-n">03</span>
+        <p class="timp-flow-t">Spațiu să crești</p>
+        <p class="timp-flow-d">Noi piețe, noi produse — fără să te îneci în operațional.</p>
+      </div>
+      <div class="timp-flow-item">
+        <span class="timp-flow-n">04</span>
+        <p class="timp-flow-t">O nouă afacere</p>
+        <p class="timp-flow-d">Când prima funcționează fără tine, poți construi a doua.</p>
+      </div>
+      <div class="timp-flow-item">
+        <span class="timp-flow-n">05</span>
+        <p class="timp-flow-t">Timp pentru tine</p>
+        <p class="timp-flow-d">Sănătate, sport, pasiuni. Nu vineri seara cu laptopul deschis.</p>
+      </div>
+      <div class="timp-flow-item">
+        <span class="timp-flow-n">06</span>
+        <p class="timp-flow-t">Familie și oamenii importanți</p>
+        <p class="timp-flow-d">Prima vacanță fără telefoane. Seara liberă fără să te gândești la firmă.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats bar — ClubX style -->
+  <div class="timp-stats-bar">
+    <div class="timp-stats-inner">
+      <div class="timp-stat">
+        <span class="timp-stat-n">18</span>
+        <span class="timp-stat-l">ani de<br>antreprenoriat</span>
+      </div>
+      <div class="timp-stat-sep" aria-hidden="true"></div>
+      <div class="timp-stat">
+        <span class="timp-stat-n">5</span>
+        <span class="timp-stat-l">companii<br>construite</span>
+      </div>
+      <div class="timp-stat-sep" aria-hidden="true"></div>
+      <div class="timp-stat">
+        <span class="timp-stat-n">8 săpt.</span>
+        <span class="timp-stat-l">programul<br>complet</span>
+      </div>
+      <div class="timp-stat-sep" aria-hidden="true"></div>
+      <div class="timp-stat">
+        <span class="timp-stat-n">100%</span>
+        <span class="timp-stat-l">ghidaj<br>individual</span>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ══════════════════════════════════════════════
+     CAZURI REALE — horizontal scroll
+══════════════════════════════════════════════ -->
+<div id="cazuri-outer">
+<section id="cazuri">
+  <div id="cazuri-pin">
+    <div class="wrap" style="padding-bottom:2rem">
+      <p class="s-eye" data-r>Cazuri reale</p>
+      <h2 class="s-title" data-r>Ce se schimbă în practică</h2>
+      <p class="s-lead" data-r>Situații reale din companiile cu care am lucrat — înainte și după.</p>
+    </div>
+    <div class="caz-h-outer">
+      <div class="caz-h-track" id="caz-track">
+
+        <div class="caz-card-h">
+          <p class="caz-ind">Service Auto · 15 angajați</p>
+          <h3 class="caz-res">Pierdea <em>25.000–35.000€</em><br>pe an fără să știe</h3>
+          <p class="caz-st">Trei angajați făceau același lucru în paralel. Nimeni nu se ocupa de încasări. Proprietarul credea că e problema oamenilor — până am pus cifrele pe masă.</p>
+          <div class="caz-rule"></div>
+          <p class="caz-q">"Când am văzut organigrama reală față de ce credeam că avem, mi s-a tăiat respirația. Banii nu dispăreau — era haos organizat."</p>
+          <p class="caz-who">— Proprietar, sector auto</p>
+        </div>
+
+        <div class="caz-card-h">
+          <p class="caz-ind">Antreprenor · 3 linii de servicii</p>
+          <h3 class="caz-res">O linie de business<br>pierdea bani <em>de 2 ani</em></h3>
+          <p class="caz-st">Credea că toate trei linii sunt profitabile. Când am construit tabloul de bord și am pus cifre pe fiecare, realitatea era cu totul alta.</p>
+          <div class="caz-rule"></div>
+          <p class="caz-q">"Fără contoare, nu conduci — ghicești. Și eu ghiceam de 2 ani că merge bine. Nu mergea."</p>
+          <p class="caz-who">— Antreprenor, servicii B2B</p>
+        </div>
+
+        <div class="caz-card-h">
+          <p class="caz-ind">Proprietar · Companie în creștere</p>
+          <h3 class="caz-res">Prima vacanță<br>de <em>10 zile</em> fără telefoane</h3>
+          <p class="caz-st">Lucra 12–14 ore zilnic și nu putea lipsi 3 zile fără să se oprească totul. La 8 săptămâni, a plecat în vacanță. Nu a sunat nimeni.</p>
+          <div class="caz-rule"></div>
+          <p class="caz-q">"Prima dată în 7 ani nu m-am trezit cu gândul la firmă. Afacerea funcționa fără mine în centru."</p>
+          <p class="caz-who">— Proprietar, echipă 8 persoane</p>
+        </div>
+
+        <!-- Progress indicator -->
+        <div class="caz-progress-indicator" aria-hidden="true">
+          <div class="caz-pi-fill" id="caz-pi-fill"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     MARQUEE STATS STRIP
+══════════════════════════════════════════════ -->
+<div class="mq-strip" aria-hidden="true">
+  <div class="mq-track">
+    <span>18 ANI DE EXPERIENȚĂ</span><span class="mq-sep">·</span>
+    <span>5 COMPANII CONSTRUITE</span><span class="mq-sep">·</span>
+    <span>ZECI DE MILIOANE €</span><span class="mq-sep">·</span>
+    <span>8 SĂPTĂMÂNI · 7 ETAPE · 24 PAȘI</span><span class="mq-sep">·</span>
+    <span>CONSTRUIȚI CU PROIECT</span><span class="mq-sep">·</span>
+    <span>18 ANI DE EXPERIENȚĂ</span><span class="mq-sep">·</span>
+    <span>5 COMPANII CONSTRUITE</span><span class="mq-sep">·</span>
+    <span>ZECI DE MILIOANE €</span><span class="mq-sep">·</span>
+    <span>8 SĂPTĂMÂNI · 7 ETAPE · 24 PAȘI</span><span class="mq-sep">·</span>
+    <span>CONSTRUIȚI CU PROIECT</span><span class="mq-sep">·</span>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     PENTRU CINE — INTERACTIVE CHECKBOXES
+══════════════════════════════════════════════ -->
+<section id="pentru-cine">
+  <div class="wrap" style="padding-bottom:2rem">
+    <p class="s-eye" data-r>Este pentru tine dacă</p>
+    <h2 class="s-title" data-r>Recunoști cel puțin<br>una din situații?</h2>
+    <p class="s-lead" data-r>Bifează tot ce ți se aplică. Nu sunt întrebări retorice — sunt realitățile în care trăiesc antreprenorii înainte de sistematizare.</p>
+  </div>
+
+  <div class="pcine-checks-wrap">
+    <div class="pcine-counter-row">
+      <p class="pcine-counter" id="pcine-counter">0 din 12 bifate</p>
+      <p class="pcine-threshold">Bifează <strong style="color:var(--accent)">3+</strong> pentru mesajul tău personalizat</p>
+    </div>
+    <div class="pcine-progress"><div class="pcine-progress-fill" id="pcine-pg"></div></div>
+
+    <div class="pcine-checks" id="pcine-checks">
+
+      <label class="pck" data-cat="time">
+        <input type="checkbox" class="pck-inp">
+        <span class="pck-box"><svg width="12" height="10" fill="none" viewBox="0 0 12 10" aria-hidden="true"><path stroke="var(--bg)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M1 5l3.5 3.5L11 1"/></svg></span>
+        <span class="pck-txt">Nu pot lipsi <strong>3 zile</strong> fără să mă sune cineva cu o problemă</span>
+      </label>
+
+      <label class="pck" data-cat="time">
+        <input type="checkbox" class="pck-inp">
+        <span class="pck-box"><svg width="12" height="10" fill="none" viewBox="0 0 12 10" aria-hidden="true"><path stroke="var(--bg)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M1 5l3.5 3.5L11 1"/></svg></span>
+        <span class="pck-txt">Lucrez <strong>12–14 ore pe zi</strong> și tot rămân în urmă</span>
+      </label>
+
+      <label class="pck" data-cat="team">
+        <input type="checkbox" class="pck-inp">
+        <span class="pck-box"><svg width="12" height="10" fill="none" viewBox="0 0 12 10" aria-hidden="true"><path stroke="var(--bg)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M1 5l3.5 3.5L11 1"/></svg></span>
+        <span class="pck-txt">Angajații tot vin la mine pentru <strong>orice decizie</strong></span>
+      </label>
+
+      <label class="pck" data-cat="profit">
+        <input type="checkbox" class="pck-inp">
+        <span class="pck-box"><svg width="12" height="10" fill="none" viewBox="0 0 12 10" aria-hidden="true"><path stroke="var(--bg)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M1 5l3.5 3.5L11 1"/></svg></span>
+        <span class="pck-txt">Profitul <strong>nu crește</strong> proporțional cu efortul meu</span>
+      </label>
+
+      <label class="pck" data-cat="profit">
+        <input type="checkbox" class="pck-inp">
+        <span class="pck-box"><svg width="12" height="10" fill="none" viewBox="0 0 12 10" aria-hidden="true"><path stroke="var(--bg)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M1 5l3.5 3.5L11 1"/></svg></span>
+        <span class="pck-txt">Nu știu care linii de business <strong>câștigă sau pierd</strong> bani</span>
+      </label>
+
+      <label class="pck" data-cat="team">
+        <input type="checkbox" class="pck-inp">
+        <span class="pck-box"><svg width="12" height="10" fill="none" viewBox="0 0 12 10" aria-hidden="true"><path stroke="var(--bg)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M1 5l3.5 3.5L11 1"/></svg></span>
+        <span class="pck-txt">Simt că sunt <strong>coș de gunoi</strong> pentru problemele tuturor</span>
+      </label>
+
+      <label class="pck" data-cat="time">
+        <input type="checkbox" class="pck-inp">
+        <span class="pck-box"><svg width="12" height="10" fill="none" viewBox="0 0 12 10" aria-hidden="true"><path stroke="var(--bg)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M1 5l3.5 3.5L11 1"/></svg></span>
+        <span class="pck-txt">Nu am timp pentru <strong>familie</strong> sau pentru mine</span>
+      </label>
+
+      <label class="pck" data-cat="team">
+        <input type="checkbox" class="pck-inp">
+        <span class="pck-box"><svg width="12" height="10" fill="none" viewBox="0 0 12 10" aria-hidden="true"><path stroke="var(--bg)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M1 5l3.5 3.5L11 1"/></svg></span>
+        <span class="pck-txt">Recrutez mereu, dar echipa <strong>tot nu funcționează fără mine</strong></span>
+      </label>
+
+      <label class="pck" data-cat="team">
+        <input type="checkbox" class="pck-inp">
+        <span class="pck-box"><svg width="12" height="10" fill="none" viewBox="0 0 12 10" aria-hidden="true"><path stroke="var(--bg)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M1 5l3.5 3.5L11 1"/></svg></span>
+        <span class="pck-txt">Am procese, dar <strong>nimeni nu le respectă</strong></span>
+      </label>
+
+      <label class="pck" data-cat="growth">
+        <input type="checkbox" class="pck-inp">
+        <span class="pck-box"><svg width="12" height="10" fill="none" viewBox="0 0 12 10" aria-hidden="true"><path stroke="var(--bg)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M1 5l3.5 3.5L11 1"/></svg></span>
+        <span class="pck-txt">Îmi este <strong>frică să cresc</strong> — cu mai mult volum, mai mult haos</span>
+      </label>
+
+      <label class="pck" data-cat="growth">
+        <input type="checkbox" class="pck-inp">
+        <span class="pck-box"><svg width="12" height="10" fill="none" viewBox="0 0 12 10" aria-hidden="true"><path stroke="var(--bg)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M1 5l3.5 3.5L11 1"/></svg></span>
+        <span class="pck-txt">Muncesc <strong>pentru afacere</strong> — afacerea nu muncește pentru mine</span>
+      </label>
+
+      <label class="pck" data-cat="profit">
+        <input type="checkbox" class="pck-inp">
+        <span class="pck-box"><svg width="12" height="10" fill="none" viewBox="0 0 12 10" aria-hidden="true"><path stroke="var(--bg)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M1 5l3.5 3.5L11 1"/></svg></span>
+        <span class="pck-txt">Nu știu <strong>cât de sănătoasă</strong> e afacerea fără să sun contabilul</span>
+      </label>
+
+    </div>
+
+    <!-- Personalized CTA — hint shown by default, swaps to CTA when 3+ checked -->
+    <div class="pcine-cta-box" id="pcine-cta-box">
+
+      <!-- Hint: visible until 3+ checkboxes selected -->
+      <div class="pcine-hint-state" aria-hidden="true">
+        <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" style="color:rgba(196,240,228,.35)"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/></svg>
+        <p style="font-size:.82rem;color:rgba(237,232,223,.35);letter-spacing:.04em;text-transform:uppercase;line-height:1.55">Bifează situațiile care ți se potrivesc<br><strong style="color:rgba(196,240,228,.45);font-weight:500">— răspunsul apare automat</strong></p>
+      </div>
+
+      <!-- CTA content: hidden until 3+ checked -->
+      <div class="pcine-cta-content" id="pcine-cta-content">
+        <p class="pcine-cta-label" id="pcine-cta-label">Acesta Este Programul Tău</p>
+        <p class="pcine-cta-sub" id="pcine-cta-sub">Ai bifat <strong id="pcine-cta-count">3</strong> situații. Arhitectura Afacerii le abordează pe toate — în 8 săptămâni.</p>
+        <a href="#pachete" class="pcine-cta-btn">
+          Rezervă Locul Tău Acum
+          <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+        </a>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="cine-banner">
+    <div class="cine-banner-inner" data-r>
+      <p>Nu contează dacă ai 3 sau 30 de angajați.<br>
+      <strong>Contează că simți că ceva nu merge — și vrei să schimbi asta.</strong></p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     LINE REVEAL — Resona dark band
+══════════════════════════════════════════════ -->
+<section id="line-reveal">
+  <div class="lr-inner">
+    <div class="lr-line-wrap">
+      <div class="lr-line" id="lr-line"></div>
+    </div>
+    <div class="lr-body" id="lr-body">
+      <span class="lr-eye">O singură decizie</span>
+      <h2 class="lr-head">Ești la <em>un pas</em><br>de sistemul<br>pe care îl meriti.</h2>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     CE TE AȘTEAPTĂ
+══════════════════════════════════════════════ -->
+<section id="ce-te-asteapta">
+  <div class="wrap" style="padding-bottom:6rem">
+    <p class="s-eye" data-r>La mentorat</p>
+    <h2 class="s-title" data-r>Ce te așteaptă</h2>
+    <p class="s-lead" data-r>Tot ce ai nevoie pentru a construi — și nimeni să nu rămână singur în proces.</p>
+    <div class="benefits-list">
+      <div class="benefit-row" data-r>
+        <svg class="benefit-row-icon" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <p class="benefit-row-t">Lecții video explicative</p>
+        <p class="benefit-row-d">Fiecare etapă, fiecare concept — explicat clar, cu exemple reale din businessuri românești.</p>
+      </div>
+      <div class="benefit-row" data-r>
+        <svg class="benefit-row-icon" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+        <p class="benefit-row-t">Plan individual de studii</p>
+        <p class="benefit-row-d">Nu urmezi un curs generic. Ai un traseu adaptat businessului tău și ritmului tău.</p>
+      </div>
+      <div class="benefit-row" data-r>
+        <svg class="benefit-row-icon" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <p class="benefit-row-t">Ședințe live de grup</p>
+        <p class="benefit-row-d">Sesiuni Zoom unde construiești împreună cu alți antreprenori și cu Victor prezent.</p>
+      </div>
+      <div class="benefit-row" data-r>
+        <svg class="benefit-row-icon" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+        <p class="benefit-row-t">Apeluri 1-la-1 cu Victor</p>
+        <p class="benefit-row-d">Sesiuni private în care Victor intră direct în businessul tău și îți dă feedback concret.</p>
+      </div>
+      <div class="benefit-row" data-r>
+        <svg class="benefit-row-icon" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        <p class="benefit-row-t">Șabloane utilizabile instant</p>
+        <p class="benefit-row-d">Documente, procese, structuri gata construite — le adaptezi la businessul tău și le implementezi imediat.</p>
+      </div>
+      <div class="benefit-row" data-r>
+        <svg class="benefit-row-icon" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+        <p class="benefit-row-t">Comunitate privată de antreprenori</p>
+        <p class="benefit-row-d">Înconjurat de oameni care construiesc serios. Schimb de experiențe, soluții, oportunități reale.</p>
+      </div>
+      <div class="benefit-row" data-r>
+        <svg class="benefit-row-icon" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+        <p class="benefit-row-t">Mentor individual la fiecare etapă</p>
+        <p class="benefit-row-d">Nu ești lăsat singur. La fiecare pas ai ghidaj direct, adaptat situației tale specifice.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     PACHETE
+══════════════════════════════════════════════ -->
+<section id="pachete">
+  <div class="wrap">
+    <p class="s-eye" data-r>Înscrie-te</p>
+    <h2 class="s-title" data-r>Alege Pachetul Tău</h2>
+    <p class="s-lead" data-r>Locuri limitate. Alege pachetul care se potrivește etapei tale.</p>
+    <div class="divider" data-r></div>
+
+    <div class="pkg-cards" data-r>
+
+      <!-- STUDENT -->
+      <div class="pkg-card">
+        <div class="pkg-hd">
+          <p class="pkg-name">Student</p>
+          <p class="pkg-price">589€ <span class="pkg-old">1.200€</span></p>
+          <p class="pkg-lim">Autopropulsat · Program complet</p>
+        </div>
+        <div class="pkg-ft">
+          <div class="ft-row has"><span class="ft-ic">✓</span>Practicum complet · 7 etape</div>
+          <div class="ft-row has"><span class="ft-ic">✓</span>Lecții video înregistrate</div>
+          <div class="ft-row has"><span class="ft-ic">✓</span>Șabloane + exemple reale</div>
+          <div class="ft-row has"><span class="ft-ic">✓</span>2 workshop-uri Zoom grup</div>
+          <div class="ft-row has"><span class="ft-ic">✓</span>Comunitate privată</div>
+          <div class="ft-row no"><span class="ft-ic">✗</span>4 workshop-uri Zoom grup</div>
+          <div class="ft-row no"><span class="ft-ic">✗</span>Telegram zilnic cu Victor</div>
+          <div class="ft-row no"><span class="ft-ic">✗</span>Ședință 1-la-1 cu Victor</div>
+          <div class="ft-row no"><span class="ft-ic">✗</span>Canal privat răspuns 24h</div>
+          <div class="ft-row no"><span class="ft-ic">✗</span>3 ședințe 1-la-1 cu Victor</div>
+        </div>
+        <div class="pkg-fo-double">
+          <button class="pkg-btn pkg-btn-integral" onclick="handlePkg('Student',589)">Achită Integral — 589€</button>
+          <button class="pkg-btn pkg-btn-avans" onclick="handleAvans('Student')">Avans 99€ · Rezervă Locul</button>
+        </div>
+      </div>
+
+      <!-- DESIGNER — FEATURED -->
+      <div class="pkg-card feat">
+        <div class="pkg-hd">
+          <span class="pkg-badge-pulse">Cel mai ales</span>
+          <p class="pkg-name">Designer</p>
+          <p class="pkg-price">777€ <span class="pkg-old">1.700€</span></p>
+          <p class="pkg-lim">⚠ Doar 10 locuri disponibile</p>
+        </div>
+        <div class="pkg-ft">
+          <div class="ft-row has"><span class="ft-ic">✓</span>Practicum complet · 7 etape</div>
+          <div class="ft-row has"><span class="ft-ic">✓</span>Lecții video înregistrate</div>
+          <div class="ft-row has"><span class="ft-ic">✓</span>Șabloane + exemple reale</div>
+          <div class="ft-row has"><span class="ft-ic">✓</span>Comunitate privată</div>
+          <div class="ft-row has"><span class="ft-ic">✓</span><strong>4 workshop-uri Zoom cu Victor</strong></div>
+          <div class="ft-row has"><span class="ft-ic">✓</span><strong>Telegram zilnic cu Victor</strong></div>
+          <div class="ft-row has"><span class="ft-ic">✓</span><strong>1 ședință 1-la-1 · 60 min</strong></div>
+          <div class="ft-row no"><span class="ft-ic">✗</span>Canal privat răspuns 24h</div>
+          <div class="ft-row no"><span class="ft-ic">✗</span>Plan personalizat de studiu</div>
+          <div class="ft-row no"><span class="ft-ic">✗</span>3 ședințe 1-la-1 cu Victor</div>
+        </div>
+        <div class="pkg-fo-double">
+          <button class="pkg-btn pkg-btn-integral" onclick="handlePkg('Designer',777)">Achită Integral — 777€</button>
+          <button class="pkg-btn pkg-btn-avans" onclick="handleAvans('Designer')">Avans 99€ · Rezervă Locul</button>
+        </div>
+      </div>
+
+      <!-- ARHITECT -->
+      <div class="pkg-card soldout">
+        <div class="pkg-hd">
+          <p class="pkg-name">Arhitect</p>
+          <p class="pkg-price">1.129€ <span class="pkg-old">2.400€</span></p>
+          <p class="pkg-lim">⚠ Doar 5 locuri · Victor de mână</p>
+        </div>
+        <div class="pkg-ft">
+          <div class="ft-row has"><span class="ft-ic">✓</span>Practicum complet · 7 etape</div>
+          <div class="ft-row has"><span class="ft-ic">✓</span>Lecții video înregistrate</div>
+          <div class="ft-row has"><span class="ft-ic">✓</span>Șabloane + exemple reale</div>
+          <div class="ft-row has"><span class="ft-ic">✓</span>Comunitate privată</div>
+          <div class="ft-row has"><span class="ft-ic">✓</span><strong>4 workshop-uri Zoom cu Victor</strong></div>
+          <div class="ft-row has"><span class="ft-ic">✓</span><strong>Telegram zilnic cu Victor</strong></div>
+          <div class="ft-row has"><span class="ft-ic">✓</span><strong>Canal privat răspuns 24h</strong></div>
+          <div class="ft-row has"><span class="ft-ic">✓</span><strong>Plan personalizat de studiu</strong></div>
+          <div class="ft-row has"><span class="ft-ic">✓</span><strong>3 ședințe 1-la-1 · 60 min fiecare</strong></div>
+        </div>
+        <div class="pkg-fo">
+          <button class="pkg-btn pkg-btn-o" onclick="handlePkg('Arhitect',1129)" disabled>Sold Out</button>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     CTA FINAL
+══════════════════════════════════════════════ -->
+<section id="cta-final">
+  <div class="cta-final-inner">
+    <p class="s-eye" data-r>Ultima întrebare</p>
+    <h2 class="s-title" data-r style="font-size:clamp(2.4rem,6vw,4.5rem)">Ești pregătit să construiești cu proiect?</h2>
+    <p class="s-lead" data-r>Eu sunt Victor Morar și te aștept la Arhitectura Afacerii. Locuri limitate — primul flux începe pe 18 Mai.</p>
+    <div class="h-actions" data-r>
+      <a href="#pachete" class="btn-p">
+        Rezervă Locul Acum
+        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     FOOTER
+══════════════════════════════════════════════ -->
+
+<!-- ══════════════════════════════════════════════
+     MARQUEE PRE-FOOTER
+══════════════════════════════════════════════ -->
+<div class="ft-marquee-wrap" aria-hidden="true">
+  <div class="ft-marquee-track" id="ft-marquee">
+    <span>CONSTRUIEȘTE CU PROIECT</span>
+    <span class="fm-sep">✦</span>
+    <span>ARHITECTURA AFACERII</span>
+    <span class="fm-sep">✦</span>
+    <span>SISTEMATIZARE</span>
+    <span class="fm-sep">✦</span>
+    <span>VICTOR MORAR</span>
+    <span class="fm-sep">✦</span>
+    <span>18 ANI · 5 COMPANII</span>
+    <span class="fm-sep">✦</span>
+    <span>CONSTRUIEȘTE CU PROIECT</span>
+    <span class="fm-sep">✦</span>
+    <span>ARHITECTURA AFACERII</span>
+    <span class="fm-sep">✦</span>
+    <span>SISTEMATIZARE</span>
+    <span class="fm-sep">✦</span>
+    <span>VICTOR MORAR</span>
+    <span class="fm-sep">✦</span>
+    <span>18 ANI · 5 COMPANII</span>
+    <span class="fm-sep">✦</span>
+  </div>
+</div>
+
+<footer>
+  <img src="/logo.svg" alt="Arhitectura Afacerii" class="ft-logo">
+  <p class="ft-copy">© 2026 Victor Morar · Arhitectura Afacerii · Practicum de Sistematizare</p>
+</footer>
+
+<!-- bonus bar removed by user request -->
+
+<!-- ══════════════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════════════ -->
+<script>
+/* ─────────────────────────────────────────────
+   ALL ANIMATIONS USE NATIVE SCROLL + GSAP ST
+   No custom scroll proxy — no frozen hero bug
+───────────────────────────────────────────── */
+gsap.registerPlugin(ScrollTrigger);
+
+/* ── ANCHOR SMOOTH SCROLL ────────────────────────────── */
+document.querySelectorAll('a[href^="#"], button[data-anchor]').forEach(a => {
+  a.addEventListener('click', e => {
+    const href = a.getAttribute('href') || a.dataset.anchor;
+    const target = document.querySelector(href);
+    if (!target) return;
+    e.preventDefault();
+    const top = target.getBoundingClientRect().top + window.pageYOffset - 72;
+    window.scrollTo({ top, behavior: 'smooth' });
+  });
+});
+
+/* ── PROGRESS BAR ─────────────────────────────────────── */
+window.addEventListener('scroll', () => {
+  const h = document.body.scrollHeight - window.innerHeight;
+  if (h > 0) document.getElementById('prog').style.width = (window.pageYOffset / h * 100) + '%';
+}, { passive: true });
+
+/* ── LOADER ─────────────────────────────────────────── */
+function initLoader(cb) {
+  const el = document.getElementById('loader');
+  const numEl = document.getElementById('ld-num');
+  const fillEl = document.getElementById('ld-fill');
+  let count = 0;
+  const duration = 2600;
+  const start = performance.now();
+
+  function step(now) {
+    const elapsed = now - start;
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    count = Math.floor(eased * 100);
+    numEl.textContent = String(count).padStart(3, '0');
+    fillEl.style.width = count + '%';
+    if (progress < 1) {
+      requestAnimationFrame(step);
+    } else {
+      numEl.textContent = '100';
+      fillEl.style.width = '100%';
+      setTimeout(() => {
+        el.classList.add('out');
+        setTimeout(cb, 900);
+      }, 300);
+    }
+  }
+  requestAnimationFrame(step);
+}
+
+/* ── HERO ENTRANCE — MicroVisuals × Velorix ───────────── */
+function initHero() {
+
+  // ─ Build character-by-character title spans ─
+  function buildChars(containerId, text) {
+    const el = document.getElementById(containerId);
+    if (!el) return [];
+    el.innerHTML = '';
+    const chars = [];
+    [...text].forEach(ch => {
+      if (ch === ' ') {
+        const sp = document.createElement('span');
+        sp.className = 'h-char-space';
+        sp.innerHTML = '&nbsp;';
+        el.appendChild(sp);
+      } else {
+        const sp = document.createElement('span');
+        sp.className = 'h-char';
+        sp.textContent = ch;
+        el.appendChild(sp);
+        chars.push(sp);
+      }
+    });
+    return chars;
+  }
+
+  const chars1 = buildChars('he2-line1', 'Arhitectura');
+  const chars2 = buildChars('he2-line2', 'Afacerii');
+  const allChars = [...chars1, ...chars2];
+
+  const tl = gsap.timeline({ defaults: { ease: 'power4.out' } });
+
+  tl.to('#nav',        { opacity: 1, duration: .65 }, 0)
+    .to('#h-badge',    { opacity: 1, y: 0, duration: .6, ease: 'power3.out' }, .08)
+    .to('#he1',        { opacity: 1, y: 0, filter: 'blur(0px)', duration: .7, ease: 'power3.out' }, .2)
+    .to(allChars,      {
+        opacity: 1, y: '0%',
+        duration: .55,
+        stagger: { each: .032, from: 'start' },
+        ease: 'power3.out'
+      }, .35)
+    .to('#he-bottom',  { opacity: 1, y: 0, duration: .85, ease: 'power3.out' }, .9);
+
+  // ─ Mouse parallax on background image ─
+  let tx = 0, ty = 0, cx = 0, cy = 0;
+  const bg = document.getElementById('h-bg');
+  const strength = 18;
+
+  document.addEventListener('mousemove', e => {
+    tx = ((e.clientX / window.innerWidth)  - .5) * strength;
+    ty = ((e.clientY / window.innerHeight) - .5) * strength;
+  });
+
+  (function loop() {
+    cx += (tx - cx) * .055;
+    cy += (ty - cy) * .055;
+    if (bg) gsap.set(bg, { x: cx, y: cy });
+    requestAnimationFrame(loop);
+  })();
+
+  // ─ Magnetic CTA ─
+  const btn = document.getElementById('btn-main');
+  if (btn) {
+    btn.addEventListener('mousemove', e => {
+      const r = btn.getBoundingClientRect();
+      const dx = e.clientX - (r.left + r.width  / 2);
+      const dy = e.clientY - (r.top  + r.height / 2);
+      gsap.to(btn, { x: dx * .36, y: dy * .36, duration: .55, ease: 'power3.out' });
+    });
+    btn.addEventListener('mouseleave', () => {
+      gsap.to(btn, { x: 0, y: 0, duration: .85, ease: 'elastic.out(1, .45)' });
+    });
+  }
+
+  // ─ Eyebrow cycling ─
+  const phrases = [
+    'Practicum de Sistematizare',
+    '8 Săptămâni · 6 Etape',
+    '18 Ani de Antreprenoriat',
+    'Construiește cu Proiect'
+  ];
+  let pi = 0;
+  const liveEl = document.getElementById('eyebrow-live');
+  if (liveEl) {
+    setInterval(() => {
+      pi = (pi + 1) % phrases.length;
+      gsap.to(liveEl, {
+        opacity: 0, y: -6, duration: .2, ease: 'power2.in',
+        onComplete() {
+          liveEl.textContent = phrases[pi];
+          gsap.fromTo(liveEl,
+            { opacity: 0, y: 8 },
+            { opacity: 1, y: 0, duration: .28, ease: 'power2.out' }
+          );
+        }
+      });
+    }, 3400);
+  }
+
+  // ─ Hero title subtle parallax on scroll (bottom bar stays fixed) ─
+  gsap.to('.hero-inner', {
+    yPercent: 12, ease: 'none',
+    scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: 1.2 }
+  });
+}
+
+/* ── CINEMATIC QUOTE REVEAL ─────────────────────────── */
+function initQuotes() {
+  document.querySelectorAll('.cq-text').forEach(el => {
+    gsap.fromTo(el,
+      { opacity: 0, y: 50, scale: 0.94, filter: 'blur(14px)', immediateRender: true },
+      {
+        opacity: 1, y: 0, scale: 1, filter: 'blur(0px)',
+        duration: 1.4, ease: 'power3.out',
+        scrollTrigger: { trigger: el, start: 'top 74%', once: true, invalidateOnRefresh: true }
+      }
+    );
+  });
+}
+
+/* ── GENERIC REVEALS — clean fade+rise, no blur ──────── */
+function initReveals() {
+  gsap.utils.toArray('[data-r]').forEach(el => {
+    gsap.fromTo(el,
+      { opacity: 0, y: 22, immediateRender: true },
+      {
+        opacity: 1, y: 0,
+        duration: .85, ease: 'power3.out',
+        scrollTrigger: { trigger: el, start: 'top 92%', once: true, invalidateOnRefresh: true }
+      }
+    );
+  });
+
+  // Stagger new editorial lists
+  ['.pain-list', '.rez-list', '.benefits-list'].forEach(sel => {
+    const list = document.querySelector(sel);
+    if (!list) return;
+    gsap.from(Array.from(list.children), {
+      opacity: 0, y: 16,
+      duration: .55, stagger: .08, ease: 'power3.out',
+      scrollTrigger: { trigger: list, start: 'top 88%', once: true, invalidateOnRefresh: true }
+    });
+  });
+}
+
+/* ── CLIP REVEAL on metoda visual ─────────────────── */
+function initClipReveals() {
+  gsap.utils.toArray('.clip-img').forEach(el => {
+    gsap.fromTo(el,
+      { clipPath: 'inset(100% 0 0 0)', opacity: 0, scale: 1.05, immediateRender: true },
+      {
+        clipPath: 'inset(0% 0 0 0)', opacity: 1, scale: 1,
+        duration: 1.25, ease: 'power4.out',
+        scrollTrigger: { trigger: el, start: 'top 85%', once: true, invalidateOnRefresh: true }
+      }
+    );
+  });
+}
+
+/* ── COUNT-UP STATS ────────────────────────────── */
+function initCounters() {
+  document.querySelectorAll('[data-cnt]').forEach(el => {
+    const target = parseInt(el.dataset.cnt);
+    ScrollTrigger.create({
+      trigger: el, start: 'top 88%', once: true,
+      onEnter: () => {
+        const counter = { val: 0 };
+        gsap.to(counter, {
+          val: target, duration: 1.5, ease: 'power2.out',
+          onUpdate() { el.textContent = Math.round(counter.val); }
+        });
+      }
+    });
+  });
+}
+
+/* ── NAVBAR SCROLL ─────────────────────────────── */
+function initNav() {
+  /* Navbar is a fixed pill — no scroll class needed */
+}
+
+/* ── PROGRAMA FULL-SCREEN CINEMATIC ──────────────── */
+function initPrograma() {
+  const bgs    = document.querySelectorAll('.prog-bg');
+  const panels = document.querySelectorAll('.prog-panel');
+  const dots   = document.querySelectorAll('.prog-dot');
+  const ctrEl  = document.getElementById('prog-ctr');
+  const fillEl = document.getElementById('prog-fill');
+  const total  = bgs.length;
+  let current  = -1;
+
+  function activate(i) {
+    if (i === current) return;
+    current = i;
+    bgs.forEach((b, j)    => b.classList.toggle('on', j === i));
+    panels.forEach((p, j) => p.classList.toggle('on', j === i));
+    dots.forEach((d, j)   => d.classList.toggle('on', j === i));
+    ctrEl.textContent = String(i + 1).padStart(2,'0') + ' / ' + String(total).padStart(2,'0');
+    fillEl.style.width = ((i + 1) / total * 100) + '%';
+  }
+
+  activate(0);
+
+  // Dot click → scroll to corresponding step
+  dots.forEach((dot, i) => {
+    dot.addEventListener('click', () => {
+      const el  = document.getElementById('prog-scroll');
+      const top = el.getBoundingClientRect().top + window.pageYOffset;
+      const stepH = el.offsetHeight / total;
+      window.scrollTo({ top: top + stepH * i + 2, behavior: 'smooth' });
+    });
+  });
+
+  // GSAP: pin #prog-sticky while scrolling through #prog-scroll
+  ScrollTrigger.create({
+    trigger: '#prog-scroll',
+    start: 'top top',
+    end: 'bottom bottom',
+    pin: '#prog-sticky',
+    pinSpacing: false,
+    onUpdate(self) {
+      const idx = Math.min(total - 1, Math.floor(self.progress * total));
+      activate(idx);
+    }
+  });
+}
+
+/* ── MENTOR PARALLAX ────────────────────────── */
+function initMentorParallax() {
+  if (window.innerWidth < 768) return;
+  gsap.to('.mentor-img-col img', {
+    yPercent: 10, ease: 'none',
+    scrollTrigger: { trigger: '#mentor', start: 'top bottom', end: 'bottom top', scrub: 1 }
+  });
+}
+
+/* ── GLASS TILT + MOUSE GLOW ─────────────────── */
+function initGlassTilt() {
+  document.querySelectorAll('.gl').forEach(card => {
+    card.addEventListener('mousemove', e => {
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    });
+  });
+}
+
+/* initBonusBar removed */
+
+/* ── CALCULATOR ────────────────────────────── */
+function initCalculator() {
+  const h = document.getElementById('inp-h');
+  const s = document.getElementById('inp-s');
+  const p = document.getElementById('inp-p');
+  const valH = document.getElementById('val-h');
+  const valS = document.getElementById('val-s');
+  const valP = document.getElementById('val-p');
+  const resLoss = document.getElementById('res-loss');
+  const resGain = document.getElementById('res-gain');
+
+  function fmt(n) {
+    return n.toLocaleString('ro-RO') + '€';
+  }
+  function calc() {
+    const hours = parseInt(h.value);
+    const staff = parseInt(s.value);
+    const profit = parseInt(p.value);
+    valH.textContent = hours + ' ore';
+    valS.textContent = staff;
+    valP.textContent = fmt(profit);
+    // Estimate: each hour wasted ≈ 12€ value; staff inefficiency ≈ staff * 200€/mo
+    const annualLoss = Math.round((hours * 12 * 250) + (staff * 200 * 12));
+    const monthlyGain = Math.round(profit * 1.35);
+    resLoss.textContent = fmt(annualLoss);
+    resGain.textContent = fmt(monthlyGain);
+  }
+  h.addEventListener('input', calc);
+  s.addEventListener('input', calc);
+  p.addEventListener('input', calc);
+  calc();
+}
+
+/* ── PACKAGE CLICK ─────────────────────────── */
+function handlePkg(name, price) {
+  alert('Achitare integrală ' + price + '€ · Pachet ' + name + '.\nVei fi contactat în curând cu detaliile de plată.');
+}
+function handleAvans(name) {
+  alert('Avans 99€ · Pachet ' + name + '.\nLocul tău este rezervat. Vei fi contactat pentru restul plății.');
+}
+
+/* ── DIVIDER LINE DRAW ────────────────────── */
+function initBgTransitions() {
+  document.querySelectorAll('.cq .divider').forEach(el => {
+    gsap.fromTo(el,
+      { scaleX: 0, transformOrigin: 'left center' },
+      {
+        scaleX: 1, duration: 1.2, ease: 'power3.out',
+        scrollTrigger: { trigger: el, start: 'top 88%' }
+      }
+    );
+  });
+}
+
+/* ── PACKAGE SECTION ENTRANCE ───────────────── */
+function initPkg() {
+  gsap.fromTo('.pkg-card',
+    { opacity: 0, y: 40, immediateRender: true },
+    {
+      opacity: 1, y: 0,
+      duration: .85, stagger: .16, ease: 'power3.out',
+      scrollTrigger: { trigger: '.pkg-cards', start: 'top 88%', once: true, invalidateOnRefresh: true }
+    }
+  );
+}
+
+/* ── PENTRU CINE — INTERACTIVE CHECKBOXES ── */
+function initPCine() {
+  const checks      = document.querySelectorAll('.pck');
+  const ctaBox      = document.getElementById('pcine-cta-box');
+  const ctaContent  = document.getElementById('pcine-cta-content');
+  const ctaLabel    = document.getElementById('pcine-cta-label');
+  const ctaSub      = document.getElementById('pcine-cta-sub');
+  const ctaCount    = document.getElementById('pcine-cta-count');
+  const pgFill      = document.getElementById('pcine-pg');
+  const counter     = document.getElementById('pcine-counter');
+  if (!checks.length || !ctaBox) return;
+
+  const messages = {
+    time:   'Recuperează-ți Libertatea',
+    team:   'Construiește Echipa Autonomă',
+    profit: 'Pune Cifrele pe Masă',
+    growth: 'Crește Fără Frică',
+    mixed:  'Arhitectura Afacerii Este Pentru Tine',
+  };
+  const subs = {
+    time:   'Ai bifat situații legate de timp și prezență. Arhitectura Afacerii îți construiește sistemul care lucrează fără tine în centru.',
+    team:   'Ai bifat situații legate de echipă și delegare. Vei pleca cu roluri clare și procese pe care le respectă toată lumea.',
+    profit: 'Ai bifat situații legate de bani și profitabilitate. Vei ști în timp real ce câștigă și ce pierde afacerea ta.',
+    growth: 'Ai bifat situații legate de frică de creștere. Arhitectura îți dă certitudinea că sistemul rezistă când crești.',
+    mixed:  'Ai bifat mai multe zone critice. Arhitectura Afacerii le abordează pe toate, una câte una, în 8 săptămâni.',
+  };
+
+  function getBestCat(selected) {
+    const cats = selected.map(el => el.dataset.cat);
+    const c = t => cats.filter(x => x === t).length;
+    const scores = { time: c('time'), team: c('team'), profit: c('profit'), growth: c('growth') };
+    const best = Object.entries(scores).sort((a,b) => b[1] - a[1])[0];
+    if (best[1] === 0) return 'mixed';
+    const tied = Object.values(scores).filter(v => v === best[1]).length > 1;
+    return tied ? 'mixed' : best[0];
+  }
+
+  let prevCount = 0;
+
+  checks.forEach(label => {
+    const inp = label.querySelector('.pck-inp');
+    if (!inp) return;
+    // listen on input change — avoids double-fire from label click delegation
+    inp.addEventListener('change', () => {
+      label.classList.toggle('checked', inp.checked);
+
+      const selected = Array.from(checks).filter(el => el.classList.contains('checked'));
+      const n = selected.length;
+
+      if (counter) counter.innerHTML = `<strong style="color:var(--accent)">${n}</strong> din 12 bifate`;
+      if (pgFill)   pgFill.style.width = (n / 12 * 100) + '%';
+
+      if (n >= 3) {
+        const cat = getBestCat(selected);
+        ctaLabel.textContent = messages[cat];
+        ctaCount.textContent = n;
+        ctaSub.innerHTML = `Ai bifat <strong>${n} situații</strong>. ${subs[cat]}`;
+        ctaBox.classList.add('visible');
+        if (prevCount < 3 && ctaContent) {
+          gsap.fromTo(ctaContent,
+            { scale: .94, y: 18, immediateRender: true },
+            { scale: 1, y: 0, duration: .55, ease: 'back.out(1.4)' }
+          );
+        }
+      } else {
+        ctaBox.classList.remove('visible');
+      }
+      prevCount = n;
+    });
+  });
+
+  // Stagger checkboxes in — start NOT hidden (no immediateRender opacity:0)
+  // so they're visible and clickable even before animation fires
+  gsap.from(checks,
+    {
+      opacity: 0, y: 16, stagger: .055, duration: .55, ease: 'power3.out',
+      scrollTrigger: { trigger: '#pcine-checks', start: 'top 90%', once: true, invalidateOnRefresh: true }
+    }
+  );
+}
+
+/* ── ZOOM STATEMENT — Resona Block 1 ────────── */
+function initZoomStatement() {
+  const outer = document.getElementById('zoom-statement');
+  const pin   = document.getElementById('zoom-pin');
+  if (!outer || !pin) return;
+
+  const isMobile = window.innerWidth < 768;
+  const scrollEnd  = isMobile ? '+=120%' : '+=220%';
+  const scrubSpeed = isMobile ? .8 : 1.4;
+  const scaleFrom  = isMobile ? .42 : .16;
+  const blurFrom   = isMobile ? '18px' : '35px';
+
+  const tl = gsap.timeline({
+    scrollTrigger: {
+      trigger: outer, start: 'top top',
+      end: scrollEnd,
+      scrub: scrubSpeed, pin: pin, pinSpacing: true,
+      invalidateOnRefresh: true
+    }
+  });
+
+  tl.fromTo('.zoom-eye',
+    { opacity: 0, y: 12, immediateRender: true },
+    { opacity: 1, y: 0, ease: 'power2.out' }, 0
+  )
+  .fromTo('.zoom-text',
+    { scale: scaleFrom, opacity: 0, filter: `blur(${blurFrom})`, immediateRender: true },
+    { scale: 1, opacity: 1, filter: 'blur(0px)', ease: 'power2.out' }, 0.02
+  )
+  .fromTo('.zoom-sub',
+    { opacity: 0, y: isMobile ? 18 : 30, immediateRender: true },
+    { opacity: .75, y: 0, ease: 'power2.out' }, 0.52
+  );
+}
+
+/* ── LINE REVEAL — Resona Block 2 ──────────── */
+function initLineReveal() {
+  const section = document.getElementById('line-reveal');
+  if (!section) return;
+
+  const tl = gsap.timeline({
+    scrollTrigger: { trigger: section, start: 'top 60%', once: true, invalidateOnRefresh: true }
+  });
+
+  tl.fromTo('#lr-line',
+    { scaleX: 0, transformOrigin: 'left center', immediateRender: true },
+    { scaleX: 1, duration: 1.6, ease: 'power3.inOut' }
+  )
+  .fromTo('#lr-body',
+    { opacity: 0, y: 36, immediateRender: true },
+    { opacity: 1, y: 0, duration: 1.05, ease: 'power3.out' },
+    '-=0.6'
+  );
+}
+
+/* ── INIT ────────────────────────────────── */
+
+/* ══════════════════════════════════════════════
+   LIVING BACKGROUND — mouse-reactive orbs via GSAP
+══════════════════════════════════════════════ */
+function initLivingBg() {
+  // Subtle mouse parallax on body::before pseudo — we animate a proxy div instead
+  const proxy = document.createElement('div');
+  proxy.id = 'bg-proxy';
+  proxy.style.cssText = 'position:fixed;inset:0;z-index:-1;pointer-events:none;';
+  document.body.appendChild(proxy);
+
+  let mx = 0, my = 0, ox = 0, oy = 0;
+  document.addEventListener('mousemove', e => {
+    mx = (e.clientX / window.innerWidth  - .5) * 60;
+    my = (e.clientY / window.innerHeight - .5) * 40;
+  });
+
+  // Animate warm blob that follows mouse slowly
+  (function tick() {
+    ox += (mx - ox) * .035;
+    oy += (my - oy) * .035;
+    document.body.style.setProperty('--bx', (50 + ox * .05) + '%');
+    document.body.style.setProperty('--by', (50 + oy * .05) + '%');
+    requestAnimationFrame(tick);
+  })();
+
+  // Section entrance: tint shift on scroll entry
+  document.querySelectorAll('section[id]').forEach(section => {
+    ScrollTrigger.create({
+      trigger: section,
+      start: 'top 60%',
+      end: 'bottom 40%',
+      onToggle: self => {
+        if (self.isActive) {
+          gsap.to(section, { '--section-tint': '1', duration: .6, ease: 'power2.out' });
+        }
+      }
+    });
+  });
+}
+
+/* ══════════════════════════════════════════════
+   CAZURI — horizontal scroll with GSAP pin
+══════════════════════════════════════════════ */
+function initCazuriScroll() {
+  const track = document.getElementById('caz-track');
+  const outer = document.getElementById('cazuri-outer');
+  const fill  = document.getElementById('caz-pi-fill');
+  if (!track || !outer) return;
+
+  // On mobile: vertical stack, no pin
+  if (window.innerWidth < 768) {
+    track.style.flexDirection = 'column';
+    track.style.width = '100%';
+    track.querySelectorAll('.caz-card-h').forEach(c => {
+      c.style.width = '100%';
+    });
+    outer.style.height = 'auto';
+    return;
+  }
+
+  const getScrollDist = () => track.scrollWidth - window.innerWidth + 64;
+  outer.style.height = (100 + (getScrollDist() / window.innerHeight) * 100) + 'vh';
+
+  gsap.to(track, {
+    x: () => -(getScrollDist()),
+    ease: 'none',
+    scrollTrigger: {
+      trigger: outer, start: 'top top',
+      end: () => '+=' + getScrollDist(),
+      scrub: 1.4, pin: '#cazuri-pin',
+      invalidateOnRefresh: true,
+      onUpdate: self => {
+        if (fill) fill.style.height = (self.progress * 100) + '%';
+      }
+    }
+  });
+}
+
+/* ══════════════════════════════════════════════
+   MENTOR BIO — scroll-linked word opacity
+══════════════════════════════════════════════ */
+function initScrollText() {
+  const bio = document.querySelector('.mentor-bio');
+  if (!bio) return;
+
+  // Remove data-r so it doesn't interfere with our custom animation
+  bio.removeAttribute('data-r');
+  bio.style.opacity = '1';
+
+  // Split into word spans — preserve HTML tags
+  const raw = bio.innerHTML;
+  // Wrap text nodes only, keep HTML tags
+  const wrapped = raw.replace(/(<[^>]+>)|([^<]+)/g, (m, tag, text) => {
+    if (tag) return tag;
+    return text.split(/(\s+)/).map(part =>
+      part.trim() ? `<span class="sw">${part}</span>` : part
+    ).join('');
+  });
+  bio.innerHTML = wrapped;
+
+  const words = bio.querySelectorAll('.sw');
+
+  gsap.to(words, {
+    opacity: 1,
+    stagger: { each: 1.5 / words.length, from: 'start' },
+    ease: 'none',
+    scrollTrigger: {
+      trigger: bio,
+      start: 'top 75%',
+      end: 'bottom 25%',
+      scrub: true,
+      invalidateOnRefresh: true
+    }
+  });
+}
+
+/* ══════════════════════════════════════════════
+   IMAGE PARALLAX — on all section images
+══════════════════════════════════════════════ */
+function initImageParallax() {
+  // Metoda visual
+  const metodaImg = document.querySelector('.metoda-vis img');
+  if (metodaImg) {
+    gsap.to(metodaImg, {
+      yPercent: -12, ease: 'none',
+      scrollTrigger: { trigger: '.metoda-vis', start: 'top bottom', end: 'bottom top', scrub: 1.2, invalidateOnRefresh: true }
+    });
+  }
+
+  // Cinematic quote sections — subtle scale on scroll
+  document.querySelectorAll('.cq').forEach(el => {
+    gsap.to(el, {
+      backgroundPositionY: '30%',
+      ease: 'none',
+      scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: 1 }
+    });
+  });
+
+}
+
+/* ══════════════════════════════════════════════
+   SECTION STAGGER SCALE — each section pops in
+══════════════════════════════════════════════ */
+function initSectionEntrances() {
+  // Glass cards — clean fade+rise only, no 3D transforms
+  // Skip elements already animated by initReveals ([data-r]) to avoid double-animation
+  document.querySelectorAll('.gl:not(.caz-card-h):not([data-r])').forEach((el, i) => {
+    if (el.closest('#cazuri')) return;
+    gsap.fromTo(el,
+      { opacity: 0, y: 32, immediateRender: true },
+      {
+        opacity: 1, y: 0,
+        duration: .75, ease: 'power3.out',
+        scrollTrigger: { trigger: el, start: 'top 88%', once: true, invalidateOnRefresh: true }
+      }
+    );
+  });
+}
+
+initLoader(() => {
+  initHero();
+  initNav();
+  initZoomStatement();
+  initQuotes();
+  initReveals();
+  initClipReveals();
+  initCounters();
+  initPrograma();
+  initMentorParallax();
+  initCalculator();
+  initBgTransitions();
+  initPCine();
+  initLineReveal();
+  initPkg();
+  initLivingBg();
+  initCazuriScroll();
+  initScrollText();
+  initImageParallax();
+  initSectionEntrances();
+  requestAnimationFrame(() => { ScrollTrigger.refresh(); });
+});
+</script>
+</body>
+</html>
